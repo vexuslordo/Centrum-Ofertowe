@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Pobierz aktualne VexLab
+    url: https://github.com/vexuslordo/Centrum-Ofertowe/releases
+    about: Paczki ZIP, sumy SHA256 i opisy wydań.

@@ -1,0 +1,37 @@
+name: Błąd w VexLab
+description: Zgłoś problem możliwy do odtworzenia.
+title: "[Błąd] "
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Wersja VexLab i systemu
+      placeholder: "VexLab 0.103.4, Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Kroki odtworzenia
+      description: Opisz kolejno, co zostało kliknięte i w którym oknie.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Oczekiwany wynik
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Rzeczywisty wynik
+      description: Podaj komunikat błędu; usuń tokeny, dane klientów i dane logowania.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Dodatkowe informacje
+      description: Czy błąd powtarza się po restarcie? Dla problemów układu podaj rozmiar okna i skalowanie ekranu. Zanonimizuj ewentualne zrzuty.

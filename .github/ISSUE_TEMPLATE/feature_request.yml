@@ -1,0 +1,35 @@
+name: Usprawnienie lub refaktoryzacja
+description: Opisz cel i warunki uznania zmiany za zakończoną.
+title: "[Zmiana] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Jaki problem rozwiązujemy?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Jak ma działać po zmianie?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Kryteria zakończenia
+      description: Podaj konkretne zachowania lub kontrole, po których poznamy, że zmiana działa.
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Rodzaj zmiany
+      options:
+        - Usprawnienie użytkowe
+        - Refaktoryzacja bez zmiany funkcjonalności
+        - Dokumentacja lub organizacja repozytorium
+        - Dane, migracje lub integracja — wymaga opisania zakresu
+    validations:
+      required: true
