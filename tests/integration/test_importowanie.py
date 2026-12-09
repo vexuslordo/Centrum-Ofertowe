@@ -236,12 +236,14 @@ def test_nieobslugiwane_formaty(tmp_path, rozszerzenie):
         CzytnikTabel().odczytaj(p)
 
 
-def test_csv_utf8_cytowanie_i_zera(tmp_path):
+@pytest.mark.parametrize("koniec_wiersza", ["\n", "\r\n"], ids=["LF", "CRLF"])
+def test_csv_utf8_cytowanie_i_zera(tmp_path, koniec_wiersza):
     p = tmp_path / "t.csv"
-    p.write_text('\ufeffNazwa;Kod;Opis\nŁącznik;0007;"Pierwszy\ndrugi"\n', encoding="utf-8")
+    tresc = '\ufeffNazwa;Kod;Opis\nŁącznik;0007;"Pierwszy\ndrugi"\n'
+    p.write_text(tresc.replace("\n", koniec_wiersza), encoding="utf-8", newline="")
     odczyt = CzytnikTabel().odczytaj(p)
     row = odczyt.arkusze[0].wiersze[1][1]
-    assert [c.tekst for c in row] == ["Łącznik", "0007", "Pierwszy\ndrugi"]
+    assert [c.tekst for c in row] == ["Łącznik", "0007", f"Pierwszy{koniec_wiersza}drugi"]
 
 
 def test_xml_encje_i_zewnetrzny_arkusz_odrzucane(tmp_path):
