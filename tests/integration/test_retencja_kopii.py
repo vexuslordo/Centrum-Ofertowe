@@ -33,7 +33,9 @@ def test_limit_jest_wspolny_dla_roznych_operacji_i_odtwarzalny(tmp_path):
         ]
     ):
         kopie.append(repo._kopia_spojna(folder))
-        os.utime(kopie[-1], ns=(nr + 1, nr + 1))
+        # Odstęp sekundowy jest rozróżnialny także na systemie plików Windows.
+        czas = 1_600_000_000 + nr
+        os.utime(kopie[-1], (czas, czas))
     assert [p.exists() for p in kopie] == [False, False, False, True, True, True]
     for plik in kopie[-3:]:
         with closing(sqlite3.connect(plik.as_uri() + "?mode=ro", uri=True)) as conn:
