@@ -1,0 +1,95 @@
+# Projekt do aktywacji PO zatwierdzeniu źródeł w Git.
+# Przenieś do .github/workflows/ci.yml dopiero razem ze źródłami i uv.lock.
+name: VexLab — jakość i testy
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vexlab-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Kontrole — ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    env:
+      PYTHONUTF8: "1"
+      UV_SYSTEM_CERTS: "1"
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - name: Biblioteki Qt na Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libopengl0 libxkbcommon0 libxcb-cursor0 fontconfig
+      - name: Przypięte uv
+        run: python -m pip install uv==0.13.6
+      - name: Odtworzenie środowiska
+        run: uv sync --frozen
+      - name: Zgodność blokady
+        run: uv lock --check
+      - name: Styl, typy, architektura, bezpieczeństwo i wszystkie testy
+        run: uv run --frozen python scripts/check.py --osobne-procesy-gui
+
+  dependencies:
+    name: Audyt pełnych zależności
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+      UV_SYSTEM_CERTS: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install uv==0.13.6
+      - run: uv sync --frozen
+      - run: uv run --frozen python scripts/audit.py
+
+  source-package:
+    name: Sprawdzona paczka do pobrania z CI
+    if: github.event_name == 'workflow_dispatch'
+    needs: [quality, dependencies]
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install uv==0.13.6
+      - run: uv sync --frozen
+      - name: Zbuduj ZIP i SHA256 bez publikacji wydania
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $vexlabVersion = uv run --frozen python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'].removesuffix('.dev0'))"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $vexlabZip = "VexLab-$vexlabVersion.zip"
+          uv run --frozen python scripts/package_source.py --output "dist/$vexlabZip"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $vexlabHash = (Get-FileHash "dist/$vexlabZip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$vexlabHash  $vexlabZip" | Set-Content "dist/$vexlabZip.sha256" -Encoding ascii
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vexlab-source-package
+          path: |
+            dist/VexLab-*.zip
+            dist/VexLab-*.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
