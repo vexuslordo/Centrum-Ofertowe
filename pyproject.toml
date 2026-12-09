@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vexlab"
+version = "0.103.4.dev0"
+description = "VexLab — lokalny katalog produktów i aplikacja Windows"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = ["PySide6==6.12.0", "defusedxml==0.7.1"]
+
+[project.scripts]
+vexlab = "vexlab.bootstrap:main"
+
+[project.gui-scripts]
+vexlab-gui = "vexlab.bootstrap:uruchom_gui"
+
+[dependency-groups]
+dev = [
+    "bandit==1.9.4",
+    "import-linter==2.15",
+    "mypy==2.4.1",
+    "pip-audit==2.10.1",
+    "pytest==9.2.0",
+    "pytest-qt==4.5.0",
+    "ruff==0.17.3",
+    "uv==0.13.6",
+]
+
+[tool.uv]
+required-version = ">=0.13.6"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vexlab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-config --strict-markers --import-mode=importlib -ra"
+filterwarnings = ["error"]
+qt_api = "pyside6"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src"]
+

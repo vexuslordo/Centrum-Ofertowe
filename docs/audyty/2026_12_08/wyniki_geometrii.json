@@ -1,0 +1,93 @@
+{
+  "checked": 29,
+  "violations": [
+    {
+      "requested": [
+        1920,
+        780
+      ],
+      "actual": [
+        1920,
+        780
+      ],
+      "frame": "sekcjaDanychKlienta",
+      "title": "Dostawa",
+      "geometry": [
+        0,
+        126,
+        378,
+        203
+      ],
+      "parent": [
+        378,
+        324
+      ]
+    },
+    {
+      "requested": [
+        1920,
+        768
+      ],
+      "actual": [
+        1920,
+        768
+      ],
+      "frame": "sekcjaDanychKlienta",
+      "title": "Dostawa",
+      "geometry": [
+        0,
+        120,
+        378,
+        203
+      ],
+      "parent": [
+        378,
+        312
+      ]
+    },
+    {
+      "requested": [
+        1920,
+        768
+      ],
+      "actual": [
+        1920,
+        768
+      ],
+      "frame": "sekcjaDanychKlienta",
+      "title": "Dostawa",
+      "geometry": [
+        0,
+        120,
+        378,
+        203
+      ],
+      "parent": [
+        378,
+        312
+      ]
+    },
+    {
+      "requested": [
+        1920,
+        780
+      ],
+      "actual": [
+        1920,
+        780
+      ],
+      "frame": "sekcjaDanychKlienta",
+      "title": "Dostawa",
+      "geometry": [
+        0,
+        126,
+        378,
+        203
+      ],
+      "parent": [
+        378,
+        324
+      ]
+    }
+  ]
+}

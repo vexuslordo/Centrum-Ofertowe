@@ -1,4 +1,4 @@
-# CENTRUM OFERTOWE — konstytucja architektoniczna
+# VexLab — konstytucja architektoniczna
 
 Wersja 0.3 • 2026-11-02 • dokument projektowy do przeglądu.
 
@@ -6,13 +6,13 @@ Wersja 0.3 • 2026-11-02 • dokument projektowy do przeglądu.
 
 Projekt jest planowany od zera na podstawie wymagań użytkownika: Windows, Python, PySide6, SQLite, sześć warstw, 16 bytów oraz Fluent Design. Plan jest samodzielny i nie wymaga odnajdywania ani uzupełniania dawnych decyzji lub poprzedniej dokumentacji.
 
-Pakiet jest dokumentacją nowego projektu, a nie opisem istniejącej implementacji. Wszystkie nowe rozwiązania techniczne w sekcjach 3–13 są PROPOZYCJAMI, chyba że nazwano je WYMAGANIEM. Nowe decyzje mają własne identyfikatory ADR-001 i kolejne.
+Dokument opisuje docelową architekturę. W etapach 1–2 wdrożono wyłącznie fundament techniczny; szczegóły i dowody są w docs/RAPORT_ETAPY_1_2.md. Wszystkie nowe rozwiązania techniczne w sekcjach 3–13 są PROPOZYCJAMI, chyba że nazwano je WYMAGANIEM. Nowe decyzje mają własne identyfikatory ADR-001 i kolejne.
 
 Definicje statusów i procedura zatwierdzania: [AGENTS](AGENTS.md). Rejestr braków i konfliktów: [ADR_INDEX](ADR_INDEX.md).
 
 ## 2. Wymagania nadrzędne
 
-CENTRUM OFERTOWE jest długoterminową aplikacją Windows do zarządzania procesami sprzedaży. Pierwszeństwo ma spójny model domenowy, a dopiero potem integracje. Obowiązkowy stos: Python, PySide6, SQLite, Clean Architecture, DDD, pytest, ruff, mypy, import-linter, bandit i pip-audit.
+VexLab jest długoterminową aplikacją Windows do zarządzania procesami sprzedaży. Pierwszeństwo ma spójny model domenowy, a dopiero potem integracje. Obowiązkowy stos: Python, PySide6, SQLite, Clean Architecture, DDD, pytest, ruff, mypy, import-linter, bandit i pip-audit.
 
 System zawiera sześć warstw: `rdzen`, `domena`, `przypadki_uzycia`, `adaptery`, `kanaly`, `gui`. Zależności prowadzą do wewnątrz. Domena nie zna UI, bazy i API. GUI nie zawiera logiki biznesowej. Model obejmuje dokładnie 16 wymaganych głównych bytów wymienionych w [DOMAIN_MODEL](DOMAIN_MODEL.md); techniczne DTO, obiekty wartości i tabele łącznikowe nie są automatycznie nowymi głównymi bytami.
 
@@ -29,7 +29,7 @@ System zawiera sześć warstw: `rdzen`, `domena`, `przypadki_uzycia`, `adaptery`
 
 To graf częściowy: trzy zewnętrzne warstwy są równorzędnymi adapterami, a nie trzema szczeblami. GUI korzysta z DTO przypadków użycia; nie przekazuje widżetów do aplikacji. Integracja otrzymuje gotowe porty, np. transportu, przez konstruktor. Nie importuje implementacji transportu z `adaptery`.
 
-PROPOZYCJA: zewnętrzny punkt składania `bootstrap.py` w pakiecie aplikacji konstruuje adaptery, integracje i GUI. Nie jest siódmą warstwą biznesową. Jako jedyny może importować wszystkie sześć warstw; żadna z nich nie importuje bootstrapu. Jeśli właściciel wymaga absolutnie wszystkich plików wewnątrz sześciu katalogów, trzeba najpierw rozstrzygnąć K-01 w rejestrze.
+DECYZJA TECHNICZNA etapu 2 ([ADR-001](docs/adr/ADR-001-granice-warstw.md)): zewnętrzny punkt składania `bootstrap.py` w pakiecie aplikacji konstruuje adaptery, integracje i GUI. Nie jest siódmą warstwą biznesową. Jako jedyny może importować wszystkie sześć warstw; żadna z nich nie importuje bootstrapu. K-01 rozstrzygnięto technicznie w ADR-001; nie zmienia to modelu domenowego.
 
 Import-linter powinien egzekwować osobne zakazy dla warstw równorzędnych, zakazy frameworków w centrum oraz brak zależności do bootstrapu. Sam jeden kontrakt `layers` ustawiający wszystkie sześć katalogów w szeregu jest niewystarczający. Weryfikacja obejmuje też importy pośrednie, dynamiczne importy, rejestry pluginów i adnotacje typów. Test kontraktu powinien wykazać, że celowo dodany zabroniony import powoduje błąd, po czym usunąć próbne naruszenie.
 
@@ -173,3 +173,28 @@ Treść produktu, pliku, wyniku AI i HTML jest danymi, nie poleceniami sterując
 ### 14.4. Testy architektury rozszerzeń
 
 Wymagane scenariusze P: KPI z pustej bazy; mieszane statusy wielu kont; API jednego kanału niedostępne; nieaktualna projekcja; błędny import bez częściowego nadpisania; zmiana wersji obiektu po podglądzie masowym; AI odrzucone przez użytkownika; prompt z treścią udającą instrukcję; niebezpieczny HTML w szablonie; przerwanie i restart kolejki. Zatwierdzone definicje metryk mają osobne testy, a nie tylko zrzuty wizualne.
+
+## Uzupełnienie 0.4 — eksport i przyszłe integracje
+
+Przypadek użycia eksportu przyjmuje niezmienną migawkę DTO i port zapisu.
+Adapter CSV realizuje format i zapis; GUI uruchamia I/O w zadaniu w tle.
+Bootstrap składa implementacje. ADR-023 dokumentuje przyszły kierunek
+integracji, bez pustych implementacji kanałów i nowych zależności domeny.
+
+## Uzupełnienie 0.5 — granice importu
+
+Odczyt tabel przez port CzytnikImportu, zapis paczki/bufora przez
+MagazynImportu. Use case waliduje plan i wybór, adapter SQLite finalne
+ograniczenia i atomowość; czytnik XLSX/CSV nie zna SQL. GUI wymienia DTO
+i uruchamia I/O w zadaniu, bootstrap składa konkretne implementacje.
+Szczegóły migracji i portów: ADR-027. Nie dodano zależności kanałów.
+
+## Uzupełnienie 0.6
+
+Sugerowana cena to źródłowa wartość, poza Produkt i aktywną ceną Oferty.
+GUI używa rozszerzonych DTO odczytu, bez SQL i domenowych typów pieniędzy.
+Masowe operacje przechodzą porty przypadków użycia; SQLite sprawdza wersje,
+tworzy kopię i wykonuje pojedynczą transakcję. Port źródła zdjęć izoluje
+HTTP/Shopify i dekodowanie obrazu w adapterze. Bootstrap wybiera implementację.
+Adres pochodzi od użytkownika. Domena nie importuje nawet urllib.parse;
+walidacja tekstu adresu nie wykonuje sieci. Nie poluzowano kontraktów warstw.

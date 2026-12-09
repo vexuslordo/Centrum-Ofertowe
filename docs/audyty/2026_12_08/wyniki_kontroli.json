@@ -1,0 +1,36 @@
+{
+  "data": "2026-12-08",
+  "wersja": "0.103.3.dev0",
+  "regresja": {
+    "passed": 2023,
+    "skipped": 1,
+    "powod_pominiecia": "Natywne DPAPI wymaga Windows"
+  },
+  "proby_diagnostyczne": {
+    "passed": 9,
+    "znaczenie": "Potwierdzenie obecnych zachowań, w tym usterek; nie naprawa"
+  },
+  "problemy_potwierdzone": 6,
+  "kroki_geometrii": 29,
+  "naruszenia_geometrii": 4,
+  "rozmiary_z_naruszeniami": [
+    [
+      1920,
+      780
+    ],
+    [
+      1920,
+      768
+    ]
+  ],
+  "mypy_moduly": 257,
+  "kontrakty_importow": {
+    "kept": 7,
+    "broken": 0
+  },
+  "c901_ponad_10": 115,
+  "zaleznosci_runtime": "No known vulnerabilities found",
+  "zaleznosci_dev": "No known vulnerabilities found",
+  "zmiany_implementacji": false,
+  "nowa_paczka": false
+}

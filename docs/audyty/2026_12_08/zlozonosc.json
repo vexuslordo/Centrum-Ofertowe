@@ -1,0 +1,577 @@
+[
+  {
+    "plik": "src/vexlab/gui/nowe_szkice_allegro.py",
+    "linia": 2093,
+    "opis": "`uzupelnij` is too complex (39 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/allegro_http.py",
+    "linia": 175,
+    "opis": "`wyslij` is too complex (37 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/katalog_sqlite.py",
+    "linia": 273,
+    "opis": "`_sprawdz_schemat` is too complex (35 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/walidacja_paczki_ui.py",
+    "linia": 41,
+    "opis": "`oznacz_oferte` is too complex (34 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/nowe_szkice_allegro.py",
+    "linia": 828,
+    "opis": "`sprawdz` is too complex (29 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/szkice_presta.py",
+    "linia": 191,
+    "opis": "`wykonaj` is too complex (29 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/czytnik_importu.py",
+    "linia": 88,
+    "opis": "`_xlsx` is too complex (26 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/archiwum_produktow.py",
+    "linia": 56,
+    "opis": "`odczytaj` is too complex (25 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/nowe_szkice_allegro.py",
+    "linia": 305,
+    "opis": "`przygotuj` is too complex (24 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/paczki_ofert.py",
+    "linia": 270,
+    "opis": "`przygotuj` is too complex (24 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/nowe_szkice_allegro.py",
+    "linia": 547,
+    "opis": "`utworz` is too complex (22 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/porownanie_cen_allegro.py",
+    "linia": 81,
+    "opis": "`porownaj` is too complex (22 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/premium.py",
+    "linia": 206,
+    "opis": "`eventFilter` is too complex (21 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/paczki_zip.py",
+    "linia": 39,
+    "opis": "`odczytaj` is too complex (20 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/zamowienia_allegro.py",
+    "linia": 177,
+    "opis": "`__init__` is too complex (20 > 10)"
+  },
+  {
+    "plik": "src/vexlab/kanaly/katalog_allegro.py",
+    "linia": 112,
+    "opis": "`lista_katalogu` is too complex (20 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/pomoc_wysylki_allegro.py",
+    "linia": 63,
+    "opis": "`pomoc_wysylki` is too complex (19 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/allegro_http.py",
+    "linia": 16,
+    "opis": "`_sprzedaz` is too complex (18 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/zdjecia_shopify.py",
+    "linia": 95,
+    "opis": "`pobierz` is too complex (18 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/katalog.py",
+    "linia": 70,
+    "opis": "`data` is too complex (18 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/zdjecia_karty_klienta.py",
+    "linia": 66,
+    "opis": "`pobierz` is too complex (18 > 10)"
+  },
+  {
+    "plik": "src/vexlab/kanaly/ustawienia_sprzedazy_allegro.py",
+    "linia": 13,
+    "opis": "`pobierz_slowniki` is too complex (18 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/katalog_sqlite.py",
+    "linia": 702,
+    "opis": "`_migruj_do_3` is too complex (17 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/miniatury_zamowien.py",
+    "linia": 46,
+    "opis": "`pobierz` is too complex (17 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/okno.py",
+    "linia": 442,
+    "opis": "`_zbuduj` is too complex (17 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/allegro.py",
+    "linia": 273,
+    "opis": "`lista` is too complex (17 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/katalog_sqlite.py",
+    "linia": 651,
+    "opis": "`_migruj_do_4` is too complex (16 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/kanaly_przygotowania.py",
+    "linia": 286,
+    "opis": "`wyslij` is too complex (16 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/karty_klientow_wiadomosci.py",
+    "linia": 197,
+    "opis": "`_zamowienia_klienta` is too complex (16 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/sterowanie_rabatami.py",
+    "linia": 86,
+    "opis": "`otworz` is too complex (16 > 10)"
+  },
+  {
+    "plik": "src/vexlab/kanaly/katalog_allegro.py",
+    "linia": 189,
+    "opis": "`szczegoly_katalogu` is too complex (16 > 10)"
+  },
+  {
+    "plik": "src/vexlab/kanaly/zamowienia_presta.py",
+    "linia": 47,
+    "opis": "`zamowienia` is too complex (16 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/importowanie.py",
+    "linia": 238,
+    "opis": "`zaplanuj` is too complex (16 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/archiwum_gpsr.py",
+    "linia": 22,
+    "opis": "`czytaj_archiwum` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/katalog_sqlite.py",
+    "linia": 601,
+    "opis": "`_migruj_do_5` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/okno.py",
+    "linia": 968,
+    "opis": "`_nowe_szkice_z_paczki` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/okno.py",
+    "linia": 1991,
+    "opis": "`przejdz` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/ustawienia_sprzedazy_allegro.py",
+    "linia": 52,
+    "opis": "`__init__` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/ustawienia_sprzedazy_allegro.py",
+    "linia": 371,
+    "opis": "`pobierz_listy` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/zamowienia_allegro.py",
+    "linia": 879,
+    "opis": "`_pokaz` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/kanaly/szkic_allegro.py",
+    "linia": 40,
+    "opis": "`mapuj_oferte` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/nowe_szkice_allegro.py",
+    "linia": 777,
+    "opis": "`_roznice_tresci` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/sprawdzanie_wynikow_szkicow.py",
+    "linia": 39,
+    "opis": "`wykonaj` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/sygnatury_allegro.py",
+    "linia": 23,
+    "opis": "`napraw_sygnature` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/zamowienia_dashboardu.py",
+    "linia": 64,
+    "opis": "`podsumuj_zamowienia` is too complex (15 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/allegro_http.py",
+    "linia": 101,
+    "opis": "`_edycja_oferty` is too complex (14 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/katalog_sqlite.py",
+    "linia": 550,
+    "opis": "`_migruj_do_6` is too complex (14 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/preferencje.py",
+    "linia": 26,
+    "opis": "`odczytaj` is too complex (14 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/retencja_kopii.py",
+    "linia": 56,
+    "opis": "`_ogranicz` is too complex (14 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/osadzone_przygotowanie.py",
+    "linia": 68,
+    "opis": "`_ustaw_lewy_panel` is too complex (14 > 10)"
+  },
+  {
+    "plik": "src/vexlab/kanaly/ustawienia_sprzedazy_allegro.py",
+    "linia": 18,
+    "opis": "`lista` is too complex (14 > 10)"
+  },
+  {
+    "plik": "src/vexlab/kanaly/vat_allegro.py",
+    "linia": 11,
+    "opis": "`mapuj_vat` is too complex (14 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/format_odczytu_szkicu.py",
+    "linia": 45,
+    "opis": "`roznica_opisu` is too complex (14 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/katalog_allegro_sqlite.py",
+    "linia": 105,
+    "opis": "`zapisz_katalog_allegro` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/nowe_szkice_allegro.py",
+    "linia": 150,
+    "opis": "`__init__` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/nowe_szkice_allegro.py",
+    "linia": 1745,
+    "opis": "`przygotuj` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/obrazy_dashboardu.py",
+    "linia": 26,
+    "opis": "`pobierz` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/ustawienia_presta_ofert.py",
+    "linia": 143,
+    "opis": "`__init__` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/wiersze_cennikow.py",
+    "linia": 116,
+    "opis": "`paint` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/kanaly/nowe_szkice_allegro.py",
+    "linia": 369,
+    "opis": "`potwierdz_nowy` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/kanaly/prestashop.py",
+    "linia": 22,
+    "opis": "`_wiersze` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/edycja_paczki_allegro.py",
+    "linia": 23,
+    "opis": "`zmien_pozycje` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/katalog_uzytkownika.py",
+    "linia": 139,
+    "opis": "`_produkty_z_ofert` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/propozycje_szkicow.py",
+    "linia": 30,
+    "opis": "`sprawdz` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/seria_szkicow_allegro.py",
+    "linia": 189,
+    "opis": "`wykonaj` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/szkice_presta.py",
+    "linia": 36,
+    "opis": "`sprawdz` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/vat_allegro.py",
+    "linia": 48,
+    "opis": "`sprawdz_vat` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/zamowienia_allegro.py",
+    "linia": 218,
+    "opis": "`obrot_zamowien` is too complex (13 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/profile_cennikow_json.py",
+    "linia": 46,
+    "opis": "`dekoduj` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/allegro.py",
+    "linia": 405,
+    "opis": "`_sprawdz` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/allegro.py",
+    "linia": 765,
+    "opis": "`_wczytaj_panel` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/cenniki.py",
+    "linia": 645,
+    "opis": "`_renderuj` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/edycja_ofert_allegro.py",
+    "linia": 234,
+    "opis": "`seria` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/nowe_szkice_allegro.py",
+    "linia": 1299,
+    "opis": "`_odswiez_pomoc` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/okno.py",
+    "linia": 1521,
+    "opis": "`_produkty` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/okno.py",
+    "linia": 2747,
+    "opis": "`_usun` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/podglad_oferty.py",
+    "linia": 135,
+    "opis": "`_nastepny` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/podglad_wysylki.py",
+    "linia": 46,
+    "opis": "`podglad_planow` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/pomoc_wysylki_allegro.py",
+    "linia": 9,
+    "opis": "`wskazowka_wyniku` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/vat_allegro.py",
+    "linia": 172,
+    "opis": "`_pokaz` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/wiadomosci_allegro.py",
+    "linia": 426,
+    "opis": "`_wypelnij_liste` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/aktualizacja_cen_allegro.py",
+    "linia": 132,
+    "opis": "`wykonaj` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/cenniki.py",
+    "linia": 131,
+    "opis": "`_ceny_bazowe` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/duplikaty_allegro.py",
+    "linia": 35,
+    "opis": "`sprawdz` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/edycja_ofert_allegro.py",
+    "linia": 133,
+    "opis": "`zapisz` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/importowanie.py",
+    "linia": 112,
+    "opis": "`sprawdz_mapowanie` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/nowe_szkice_allegro.py",
+    "linia": 443,
+    "opis": "`_parametry` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/publikacja_allegro.py",
+    "linia": 128,
+    "opis": "`_jedna` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/seria_szkicow_allegro.py",
+    "linia": 112,
+    "opis": "`_oferta` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/ustawienia_sprzedazy_allegro.py",
+    "linia": 70,
+    "opis": "`bledy_pol_ustawien` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/zdjecia_seryjne.py",
+    "linia": 39,
+    "opis": "`wykonaj` is too complex (12 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/archiwum_produktow.py",
+    "linia": 18,
+    "opis": "`zapisz` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/katalog_uzytkownika_sqlite.py",
+    "linia": 72,
+    "opis": "`_zapisz_produkt_uzytkownika` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/sekrety_allegro.py",
+    "linia": 138,
+    "opis": "`odczytaj` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/adaptery/srodowisko_gt.py",
+    "linia": 82,
+    "opis": "`odczytaj` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/domena/producent.py",
+    "linia": 292,
+    "opis": "`__post_init__` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/dopasowane_podsumowania.py",
+    "linia": 124,
+    "opis": "`paintEvent` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/dopasowane_podsumowania.py",
+    "linia": 205,
+    "opis": "`_dopasuj` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/import_katalogu_allegro.py",
+    "linia": 155,
+    "opis": "`_zadanie` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/kanaly_przygotowania.py",
+    "linia": 309,
+    "opis": "`praca` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/miniatury_katalogu.py",
+    "linia": 94,
+    "opis": "`widoczne` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/nowe_szkice_allegro.py",
+    "linia": 717,
+    "opis": "`popraw_wybrane` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/nowe_szkice_allegro.py",
+    "linia": 982,
+    "opis": "`sprawdz_blokady_masowo` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/okno.py",
+    "linia": 2612,
+    "opis": "`_wszystkie_wyniki` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/panel_cennika.py",
+    "linia": 166,
+    "opis": "`ustaw` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/pelna_karta_klienta.py",
+    "linia": 61,
+    "opis": "`__init__` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/pelna_karta_klienta.py",
+    "linia": 554,
+    "opis": "`ustaw` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/podglad_oferty.py",
+    "linia": 190,
+    "opis": "`pokaz` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/podglad_zamowien_skrzynki.py",
+    "linia": 110,
+    "opis": "`_pobierz` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/rabaty_paczki.py",
+    "linia": 224,
+    "opis": "`_eksportuj_csv` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/gui/uklad_dashboardu.py",
+    "linia": 95,
+    "opis": "`odczytaj` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/kanaly/nowe_szkice_allegro.py",
+    "linia": 515,
+    "opis": "`utworz_szkic` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/kanaly/szkice_presta.py",
+    "linia": 74,
+    "opis": "`metadane` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/importowanie.py",
+    "linia": 443,
+    "opis": "`zaplanuj_uzupelnienie_cen` is too complex (11 > 10)"
+  },
+  {
+    "plik": "src/vexlab/przypadki_uzycia/zamowienia_allegro.py",
+    "linia": 98,
+    "opis": "`pobierz` is too complex (11 > 10)"
+  }
+]

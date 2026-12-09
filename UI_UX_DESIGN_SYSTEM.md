@@ -1,4 +1,4 @@
-# CENTRUM OFERTOWE — system projektowania UI i UX
+# VexLab — system projektowania UI i UX
 
 Wersja 0.3 • 2026-11-02 • specyfikacja do przeglądu.
 
@@ -6,7 +6,7 @@ Wersja 0.3 • 2026-11-02 • specyfikacja do przeglądu.
 
 WYMAGANIE: nowoczesna aplikacja PySide6 inspirowana Microsoft Fluent Design i Windows 11. Spójny system współdzielonych komponentów, nawigacja boczna, nowoczesne tabele, formularze, dialogi, powiadomienia, postęp, obsługa motywów, DPI, klawiatury i technologii wspomagających. Efekty wizualne nie mogą pogarszać użyteczności ani wydajności.
 
-WYMAGANIE UI-REF-01: załączony przez użytkownika ekran jest obowiązującym wzorcem wyglądu i widocznych opcji. Jego ciemna granatowa kolorystyka, kompozycja dashboardu, menu i hierarchia wizualna zastępują wcześniejszą ogólną propozycję UI. Szczegółowe zachowania niewidoczne na obrazie, tokeny odtworzone przybliżeniowo i rozwiązania techniczne pozostają PROPOZYCJAMI. Nie istnieje jeszcze implementacja. Pełna specyfikacja wzorca i kryteria odbioru znajdują się w sekcjach 15–23.
+WYMAGANIE UI-REF-01: załączony przez użytkownika ekran jest obowiązującym wzorcem wyglądu i widocznych opcji. Jego ciemna granatowa kolorystyka, kompozycja dashboardu, menu i hierarchia wizualna zastępują wcześniejszą ogólną propozycję UI. Szczegółowe zachowania niewidoczne na obrazie, tokeny odtworzone przybliżeniowo i rozwiązania techniczne pozostają PROPOZYCJAMI. Nie istnieje jeszcze implementacja interfejsu; jest fundament techniczny etapów 1–2. Pełna specyfikacja wzorca i kryteria odbioru znajdują się w sekcjach 15–23.
 
 ## 2. Architektura prezentacji — propozycja
 
@@ -167,11 +167,11 @@ Przegląd potwierdza: wspólne tokeny, wszystkie stany danych, brak SQL i reguł
 
 Użytkownik wskazał obraz „to wygeneruj.png” poleceniem „Program ma wyglądać tak”. Kopia referencyjna jest częścią pakietu:
 
-![UI-REF-01 — docelowy wygląd CENTRUM OFERTOWE](assets/UI_REFERENCE.png)
+![UI-REF-01 — docelowy wygląd VexLab](assets/UI_REFERENCE.png)
 
 **WYMAGANIE:** odtworzyć charakter, kompozycję i opcje tego ekranu w natywnej aplikacji PySide6. To nie jest luźna inspiracja i nie wolno zastąpić go standardowym jasnoszarym formularzem Qt ani innym układem dashboardu. Główny wariant odbioru to ciemny interfejs granatowo-grafitowy, nasycony niebieski akcent, subtelne obramowania, kolorowe karty KPI i gęsty, uporządkowany panel zarządzania.
 
-Obraz jest wzorcem wyglądu i widocznego zakresu, nie dowodem działania API ani źródłem danych konfiguracyjnych. Nazwy firm, konta, adres sklepu, produkty, producenci, ceny, liczby, daty, limity i wersje na nim są demonstracyjne. Nie tworzyć na ich podstawie rekordów biznesowych ani twardo wpisanej konfiguracji. Widoczna nazwa „CENTRUM OFERTOWE 5.0” określa wzorzec nagłówka; wersję uruchomionej aplikacji pobierać z metadanych wydania. Nie ogłaszać ukończonego wydania 5.0 na podstawie makiety.
+Obraz jest wzorcem wyglądu i widocznego zakresu, nie dowodem działania API ani źródłem danych konfiguracyjnych. Nazwy firm, konta, adres sklepu, produkty, producenci, ceny, liczby, daty, limity i wersje na nim są demonstracyjne. Nie tworzyć na ich podstawie rekordów biznesowych ani twardo wpisanej konfiguracji. Widoczna nazwa „VexLab 5.0” określa wzorzec nagłówka; wersję uruchomionej aplikacji pobierać z metadanych wydania. Nie ogłaszać ukończonego wydania 5.0 na podstawie makiety.
 
 Wymiary widocznego obrazu: 1536 × 1024 piksele. Współczynnik DPI jego środowiska jest nieznany. Poniższe wartości geometrii są przybliżeniem projektowym przy 100% skali, nie pomiarem Qt ani wymogiem sztywnych współrzędnych. Responsywny układ i dostępność mają zachować hierarchię wzorca.
 
@@ -216,11 +216,11 @@ Pierwotne 16 bytów pozostaje w zakresie. Wzorzec nie pokazuje wszystkich ich ek
 
 ### 18.1. Nagłówek
 
-Po lewej znak aplikacji w niebieskim stylu geometrycznym, obok „CENTRUM OFERTOWE” i wyróżniona wersja. Podtytuł ze wzorca: „Sprzedawaj szybciej. Zarządzaj mądrzej.”. Znak należy odtworzyć jako niezależny zasób o dobrej ostrości; obraz referencyjny nie zawiera źródła wektorowego. Nie stosować całego zrzutu jako tła gotowej aplikacji.
+Po lewej znak aplikacji w niebieskim stylu geometrycznym, obok „VexLab” i wyróżniona rzeczywista wersja (ADR-018 zastępuje tekst marki na obrazie). Podtytuł ze wzorca: „Sprzedawaj szybciej. Zarządzaj mądrzej.”. Znak należy odtworzyć jako niezależny zasób o dobrej ostrości; obraz referencyjny nie zawiera źródła wektorowego. Nie stosować całego zrzutu jako tła gotowej aplikacji.
 
 W środku wyszukiwarka: „Szukaj produktów, ofert, SKU, EAN...” z lupą i podpowiedzią Ctrl+K. P: wyniki pogrupowane na Produkty i Oferty, identyfikacja SKU/EAN, kontekst konta i przejście do obiektu; bez uruchamiania publikacji. Ochrona przed nadpisaniem wyniku nowszego wyszukiwania i działanie bez sieci dla danych lokalnych.
 
-Po prawej: ogólny stan połączenia, skróty Allegro/PrestaShop, separator, ustawienia, awatar i nazwa lokalnego profilu. „VexLabs” nie jest domyślną nazwą konta. Ikony platform otrzymują tekstowe etykiety. Zielone „Połączono” wolno pokazać dopiero po rzeczywistym sprawdzeniu; przy jednym połączonym koncie i drugim błędnym pokazać częściowe połączenie i szczegóły, nie fałszywy globalny sukces.
+Po prawej: ogólny stan połączenia, skróty Allegro/PrestaShop, separator, ustawienia, awatar i nazwa użytkownika (wymaganie właściciela, ADR-018). „VexLabs” nie jest domyślną nazwą konta. Ikony platform otrzymują tekstowe etykiety. Zielone „Połączono” wolno pokazać dopiero po rzeczywistym sprawdzeniu; przy jednym połączonym koncie i drugim błędnym pokazać częściowe połączenie i szczegóły, nie fałszywy globalny sukces.
 
 ### 18.2. Cztery karty KPI
 
@@ -324,3 +324,412 @@ Dla niewdrożonej opcji w przyroście developerskim wolno pokazać jawną inform
 5. Sprawdzić częściowe połączenie, brak sieci, nieznany wynik, błędny import, częściowy sukces i wiele kont. Żaden stan nie może wprowadzać w błąd.
 6. Sprawdzić skalowanie 100/125/150/200%, zwężone okno, oba motywy, wysoki kontrast, Narrator i klawiaturę. Jasny motyw zachowuje te same komponenty i hierarchię, mimo że referencja pokazuje ciemny.
 7. Raport odbioru zawiera porównanie wizualne, listę różnic z uzasadnieniem oraz wyniki interakcji. Dostępność może uzasadnić korektę kontrastu lub wielkości; nie uzasadnia dowolnej zamiany projektu na inny dashboard.
+
+## 24. Korekta nazwy i użytkownika — ADR-018
+
+Wymaganie z 2026-11-02: program nazywa się **VexLab**. W nagłówku obszar
+profilu pokazuje **nazwę użytkownika**, bez stałej nazwy konta ze screena.
+Źródło nazwy i mechanizm logowania nie są jeszcze ustalone. Konta sprzedażowe
+pozostają odrębnymi bytami. Oryginalny PNG pozostaje wzorcem układu i opcji;
+nowe polecenie zastępuje wyłącznie tekst marki i tożsamości użytkownika.
+
+## 25. Stan implementacji powłoki 0.2
+
+Wdrożono pierwszą natywną powłokę według układu UI-REF-01, z lokalnym katalogiem,
+ciemnym/jasnym/systemowym motywem, menu, Ctrl+K i nazwą użytkownika systemu.
+Obowiązują wspólne tokeny i własne ikony. Obecnie wyszukujemy tylko Produkty
+po nazwie/SKU; Oferty i EAN nie mają jeszcze zaimplementowanego modelu.
+KPI Produktów jest rzeczywistym odczytem; pozostałe nie udają danych.
+Brakuje galerii/miniatur, danych producenta, cen, stanu, historii, wykresu
+oraz konektorów. Zrzuty i różnice są w raporcie przyrostu. Nie uznajemy
+samej powłoki i testów offscreen za pełny odbiór wizualny, DPI lub Narratora.
+
+## 26. Rejestr producentów 0.3
+
+Pozycja Producenci otwiera rzeczywisty rejestr z dodaniem, edycją nazwy,
+przełącznikiem aktywności i filtrem. Formularz Produktu zawiera opcjonalny
+wybór pojedynczego producenta; kolumna Producent ma rzeczywisty odczyt.
+Zmiana nazwy jest widoczna po odświeżeniu, a dezaktywacja nie ukrywa wcześniejszych
+przypisań. Pozostałe niewdrożone opcje zachowują jawne oznaczenia.
+
+## Przyrost 0.4 — dostępne akcje katalogu
+
+Dashboard i Produkty współdzielą filtr producenta (wszyscy, brak lub konkretny,
+także nieaktywny). Wyczyść filtry usuwa także frazę wyszukiwania. Enter otwiera
+szczegóły z pełnym opisem, dwuklik zachowuje edycję. Produkty udostępniają
+eksport widocznych wyników do CSV; pusty lub błędny odczyt blokuje eksport.
+Akcje zawijają się na węższym oknie. Pełny odbiór Windows/DPI pozostaje otwarty.
+
+## Przyrost 0.5 — import
+
+Cenniki otwierają działający lokalny import produktów (bez cen), z zakładkami
+Nowy import / Do poprawy. Te same wejścia: Produkty i formularz dodawania
+oraz skrót Import z cennika. Nagłówki/kolumny wybierane jawnie, pominięte
+kolumny widoczne. Checkboxy sterują dodaniem albo odłożeniem; nic nie zapisuje
+się przed zatwierdzeniem. Błędy zachowują plan lub formularz. Nowe kontrolki
+korzystają ze wspólnych tokenów motywów. Zrzuty import-dark/light pochodzą
+z Linux/offscreen; Windows, DPI i Narrator nadal wymagają odbioru.
+
+## Przyrost 0.6 — zaznaczanie, ceny i źródłowe zdjęcia
+
+Rozszerzono istniejące Produkty o licznik wyboru, Zaznacz wszystkie wyniki,
+Odznacz, masową zmianę producenta/opisu i usuwanie z potwierdzeniem zakresu.
+Czyszczenie dotyczy migawki, nie rozszerza się po zmianie filtra.
+Tabela i szczegóły pokazują cenę sugerowaną z walutą/netto-brutto; źródło
+w podglądzie/tooltipie. Cenniki mają osobny podgląd uzupełniania brakujących
+cen istniejących Produktów. Dane ceny nie są fikcyjną aktywną ceną Oferty.
+
+W formularzu pojedynczego Produktu opcjonalny URL źródła, pobranie po SKU,
+tytuł/URL karty oraz jawne checkboxy zdjęć. Pobranie nie zapisuje, brak
+wyboru zachowuje poprzednie zdjęcia, nowy wybór je zastępuje z kopią.
+Zapisane pierwsze miniatury w tabeli i szczegółach. Czysta instalacja bez źródeł.
+W obu motywach i małym oknie korzystamy z przewijania istniejących stron.
+Nie deklarujemy pełnego odbioru Windows, DPI, Narratora ani UI-REF-01.
+
+
+## Aktualizacja marki — jawne polecenie właściciela 2026-11-03
+
+Właściciel dostarczył logo VexLabs i wymaga przezroczystego tła oraz palety
+zgodnej z grafiką. To polecenie zastępuje wcześniejsze szczegółowe kolory
+niebieskiego akcentu; kompozycja, kolejność i zakres opcji UI-REF-01 nadal
+obowiązują. Nie zmieniać referencyjnego pliku PNG.
+
+0.10: tło ciemne #0C1420, panel #101E2B, turkus zaznaczenia #145E6B,
+złoto głównej akcji #D9AF59 z ciemnym tekstem #12202B, fiolet #3C2858.
+W jasnym motywie neutralne tło #F5F3EE, ten sam turkus/złoto dla akcji.
+Kolory są tokenami Design Systemu; nie danymi producenta/oferty.
+PNG logo ma kanał alfa, używany w nagłówku i ikonie okna. Nazwa programu
+pozostaje VexLab, dostarczony znak zawiera napis VexLabs.
+Pełny odbiór kontrastu/DPI/Narrator i audyt 1.0 pozostają do wykonania.
+
+
+## Gotowa paczka — wymaganie użyteczności 0.10.1
+
+Domyślny przebieg: wybierz gotowy ZIP → automatyczny podgląd → dodaj nowe
+produkty do katalogu. Mapowanie kluczy JSON nie należy do codziennej pracy
+użytkownika; profil jest częścią danych ZIP, edytor schowany w konfiguracji
+zaawansowanej. Przy kilku profilach pytamy o profil, bez prezentowania
+całego formularza technicznego. Nie odgadywać układu producenta w kodzie.
+
+
+## Modernizacja 0.11 — 2026-11-04
+
+Polecenie właściciela: nowoczesny wygląd z zachowaniem układu. Nadal
+obowiązuje kompozycja UI-REF-01, kolejność menu, panele i paleta logo.
+Ujednolicony Qt Fusion: płaskie kontrolki, SVG strzałek i checkboxów,
+subtelne obramowania, spójne promienie 8–14 px, fonty systemowe i stany
+interakcji. Wyraźny fokus, złota główna akcja z ciemnym tekstem,
+turkusowa selekcja i aktywny element menu z akcentem. Bez nowej biblioteki UI.
+
+Profile układów są zapamiętywane. Główny przebieg bez technicznych pól;
+edytor otwierany tylko jawnie jako osobne okno zaawansowane. Brak rozpoznania
+ma jasny następny krok, kilka dopasowań — krótki wybór. Nie zgadywać układu.
+Wymagane kolory cen kanałów opisuje ADR-039; nie kolorować braku danych
+lub niewdrożonej integracji jako dobrego wyniku. Audyt 1.0 nadal otwarty.
+
+## Przyrost 0.12 — Szkice
+
+Osobny obszar pracy, bez powielania strony Produkty/Nowe oferty.
+Wyszukiwanie SKU/tytułu, lista lokalnych szkiców, podgląd (także Enter),
+edycja tytułu/HTML i potwierdzone usuwanie. Pusta instalacja nie ma wpisów.
+Stan „Szkic lokalny” jasno odróżniony od przyszłej wysyłki do szkiców
+Allegro. Nie dodano przycisku udającego wysłanie lub połączenie.
+Układ menu i paleta logo zachowane. Zrzuty szkiców w docs/screenshots.
+
+
+## Przyrost 0.13 — edytor wizualny opisu
+
+W oknie szkicu brak pola wymagającego znajomości HTML. Lista sekcji z
+przeciąganiem oraz przyciskami góra/dół, edycja sformatowanego tekstu i
+adresów zdjęć, źródłowa galeria, podgląd. Zapisz/Anuluj po polsku.
+Błędy widoczne w otwartym oknie bez utraty wpisanej treści.
+QTextEdit i QListWidget objęte wspólnymi motywami; układ menu zachowany.
+
+
+## Poprawka 0.13.1 — wybór i usuwanie szkiców
+
+Własny pasek pod tabelą: zaznacz wszystkie wyniki, odznacz, usuń zaznaczone,
+usuń wszystkie wyniki. Licznik wyboru i Ctrl/Shift/Ctrl+A. Usunięcie z
+liczbą i zakresem w potwierdzeniu, domyślnie Nie. Zmiana filtra usuwa
+stare zaznaczenie. Podgląd/edycja wymagają jednego wybranego szkicu.
+Nie dodano usuwania Produktów do tego widoku. Menu i układ aplikacji zachowane.
+
+
+## Przyrost 0.14 — polecenie Windows 11, 2026-11-05
+
+Właściciel ponownie wymaga nowoczesnego wyglądu inspirowanego Windows 11,
+z zachowaniem wszystkich opcji i kompozycji. Wdrożono spójną paletę Qt
+oraz QSS: płaskie menu, delikatne tła i obramowania, zaokrąglenia 7–12 px,
+gradienty kart i przycisków, Segoe UI Variable z zamiennikami, podkreślenie
+fokusu pól i czytelne stany. Układ, kolejność menu, logo i funkcje zachowane.
+
+Kolory ciemne: okno #121923, karta #1C2533, tekst #EDF2FA, opis #AEBBD0.
+Kolory jasne: okno #F1F4F9, karta #FFFFFF, tekst #17263A, opis #52637C.
+Złoty akcent ciemny #E0B967, jasny #AC7D29; zaznaczenie turkusowe.
+Wszystkie tokeny w gui/design_system.py, bez osobnych palet stron.
+Nie dodano animacji lub rozmycia obciążających tabele i operacje masowe.
+
+
+## Poprawka 0.14.1 — kolorowe symbole
+
+Menu używa odrębnych symboli i kolorów dla funkcji, w paletach jasnej i
+ciemnej. Allegro ma pomarańczowy monogram, PrestaShop różowy znak.
+Ikony 20 px, nazwy i kolejność menu zachowane. To tylko prezentacja,
+bez oznaczania nowych funkcji jako wdrożonych. Źródła/licencje w zasobach.
+
+
+## Przyrost 0.15 — akcje Produktów
+
+Na jawne polecenie właściciela wielorzędowe przyciski zastępuje krótki
+pasek Dodaj/Importuj/Odśwież/Więcej akcji. Menu rozwijane i kontekstowe
+współdzielą akcje i stany dostępności. PPM wybiera kliknięty wiersz, ale
+zachowuje już zaznaczoną grupę. Puste miejsce bez celów do edycji/usunięcia
+zaznaczenia. Shift+F10/Menu dla klawiatury. Potwierdzenia i kopie zachowane.
+Boczne menu, kolory, logo i pozostała kompozycja nie są przebudowywane.
+
+
+## Poprawka 0.15.1 — krótkie etykiety
+
+Menu Produktów używa krótkich czasowników i nazw: Szczegóły, Edytuj,
+Galeria, Masowa edycja, Importuj, Do poprawy, Eksportuj CSV. Usuwanie
+zaznaczonych i wszystkich wyników nadal osobnymi akcjami, z dymkami
+wyjaśniającymi zakres. Bez zmiany skrótów, kolejności i operacji.
+
+
+Przyrost 0.16 — polecenia właściciela 2026-11-05: Cenniki mają własną
+bibliotekę dokumentów z nazwą, producentem, rokiem i wydaniem. Zapis źródła
+nie tworzy Produktów; wybrane pozycje dodawane z PPM → Dodaj do katalogu.
+Usuwanie dokumentów po potwierdzeniu i kopii pozostawia Produkty. Schemat 8,
+zachować definicje i sumy migracji 1–7 (ADR-041). Z Produktów usunięto
+przycisk importu kierujący do Cenników. Zdjęcia HTTPS w edytorze szkicu oraz
+podgląd całej oferty z układem sekcji, przez port i odczyt w tle (ADR-042).
+To zastępuje wcześniejsze ograniczenie braku pobierania obrazów w edytorze;
+pozostały HTML nadal nie pobiera zasobów. Bez udawania integracji Allegro.
+Raport docs/PRZYROST_0_16.md.
+
+
+Przyrost 0.17 — właściciel 2026-11-06 zaakceptował pięć usprawnień Cenników
+(ADR-043): podgląd obok listy, statusy Nowy / W katalogu / Inna cena /
+Do poprawy, porównanie ceny z zapisaną ceną bazową w Decimal i ustawienie
+Aktualny/Archiwalny per producent. Trzy główne akcje i menu/PPM. Ustawienie
+nie nadpisuje cen Produktów; nie zgadywać walut/VAT, bez producenta brak
+aktualnego cennika. Schemat 9 z kopią, zachować migracje 1–8 i ich sumy.
+Szczegóły i ograniczenia: docs/PRZYROST_0_17.md.
+
+
+Przyrost 0.18 (ADR-045), polecenie właściciela 2026-11-06: opcjonalny
+EAN-8/EAN-13 w mapowaniu i zapisanym cenniku, Do poprawy, formularzu
+Produktu, szczegółach i eksporcie CSV. Tekst, zachowane zera, kontrola
+cyfry kontrolnej, bez generowania i unikalności EAN; SKU nadal kluczem.
+Schemat 10 z kopią, zachować migracje 1–9. Brak EAN jest poprawny.
+Przyszły odczyt katalogu z Subiekta i rozdzielenie ZIP pozostają osobnym
+etapem bez zapisów w Subiekcie. Raport docs/PRZYROST_0_18.md.
+
+Przyrost 0.18: zachować kolejność widocznych kolumn pozycji cennika:
+Stan, Nazwa, SKU, opcjonalny EAN, Cennik, Bazowa, Różnica. Kliknięcie stanu
+Do poprawy otwiera czytelny powód bez zapisu. Nowy dokument nie oznacza
+archiwum. Dashboard ma Edytuj dla własnej listy szybkich akcji. Seryjne
+zdjęcia mają dialog z konfiguracją, postępem, zatrzymaniem i raportem;
+żaden zapis/odczyt sieci nie blokuje głównego wątku Qt.
+
+Przyrost 0.19: panel rozpoznawania cennika ma wybór profilu, menu Profil
+(zapamiętanie/usunięcie) i Ustawienia importu. Producent pozostaje widoczny
+po zwinięciu kolumn; podsumowanie wskazuje walutę/netto-brutto. Surowa próbka
+razem z mapowaniem jest w ustawieniach; główny widok pokazuje wynikowy podgląd.
+Rozpoznanie nie zapisuje danych biznesowych; odczyt i zapis profili w tle.
+
+Przyrost 0.20: Nowe oferty ZIP nie pokazuje akcji zakładania Produktów,
+sprawdzania katalogu ani producenta nowych kartotek. Główną akcją jest zapis
+lokalnych szkiców z podsumowaniem liczby ofert/błędów i kopią. Podpowiedź
+stanu szkicu rozróżnia samodzielny szkic od zachowanego dawnego powiązania.
+Układ głównego menu i wizualny edytor pozostają zachowane.
+
+Poprawka 0.20.1 zastępuje statyczne nagłówki grup bocznej nawigacji belkami
+ze strzałką i stanem rozwinięcia. Można otworzyć kilka grup. Dashboard jest
+osobno. Kliknięcie belki nie nawiguje. Pozycje zachowują kolejność i ikony.
+Nawigacja ze skrótu odsłania aktywną grupę; stan ręcznych rozwinięć zapamiętywany.
+Klawiatura Tab/Spacja i nazwy dostępności wymagane. W globalnym trybie ikon
+wszystkie zakładki dostępne, po rozszerzeniu powrót do wcześniejszego układu grup.
+
+0.20.1: w Szczegółach paczki Układ sekcji pokazuje obrazy, a Dane i zdjęcia
+ma galerię. Odczyt asynchroniczny, placeholder i czytelny błąd. Bez pobierania
+zasobów przez HTML; jawne obrazy z sekcji i galerii przechodzą port podglądu.
+Zachować kolejność tekst/zdjęcie i proporcje obrazu, wyświetlać cały tekst.
+
+0.20.2: belki Produkty turkusowe, Oferty fioletowe, Sprzedaż złota,
+Analityka niebieska, Narzędzia lawendowe. Ciemne i pastelowe warianty według
+motywu, czytelny tekst i odrębny hover/pressed/checked/focus. Promień belek
+13 px, zakładek i przycisku zwijania 12 px. Pozostały układ zachowany.
+
+0.20.3: kolor zwiniętych belek jest subtelniejszy niż rozwiniętych; ciche
+obramowania, większa przerwa po rozwiniętej grupie. Wspólne marginesy
+Dashboardu i belek. Belki i zakładki mieszczą się w viewporcie nawigacji
+również z pionowym paskiem przewijania. Bez poziomego przesuwania; zachować
+podpowiedzi, kolejność i zachowanie kompaktowego trybu ikon.
+
+0.20.4: systemowy pasek tytułu Windows otrzymuje motyw z tych samych
+tokenów co nagłówek (ciemny #17202D / jasny #EAF0F7, tekst odpowiednio
+#EDF2FA / #17263A). Natywne kolory DWM dostępne na Windows 11; Windows 10
+korzysta z wariantu jasnego/ciemnego systemu. Nie zastępować systemowej
+ramki oknem bez obramowania. Zmiana motywu obejmuje otwarte okna i dialogi.
+
+0.21: kolumna Zdjęcie w tabelach katalogu wczytuje miniatury widocznych
+wierszy w tle. Sortowanie i selekcja nie uruchamiają pełnego odczytu obrazów.
+Błąd miniatury nie blokuje tabeli, wyjaśnienie w podpowiedzi; Odśwież ponawia
+odczyt. Szczegóły pokazują tekst natychmiast, zdjęcie po odczycie w tle.
+Cache w pamięci jest ograniczony i czyszczony przy odświeżeniu katalogu.
+
+0.22: pod tabelami katalogu pasek Poprzednia / licznik zakresu / liczba
+wierszy / Następna. Widoki dzielą filtr, sortowanie i stronę, ale zachowują
+niezależny wybór. Licznik zaznaczeń obejmuje również inne strony. Ctrl+A
+wybiera wszystkie wyniki filtra, Odznacz/Escape czyści cały wybór widoku.
+Zwykłe kliknięcie lub PPM poza grupą rozpoczyna nowy wybór; Ctrl/Shift
+pozwala go rozszerzać. Filtr resetuje stronę i wybór. Podczas odczytu
+nie udostępniać destrukcyjnych akcji na nieaktualnym zakresie.
+
+0.23: Cenniki używają tego samego paska stron 100/250/500 co katalog.
+Filtr SKU/nazwy i status obejmuje cały dokument. Wybór obejmuje także inne
+strony, licznik pokazuje pełny zakres; Ctrl+A i menu wybierają wszystkie
+wyniki filtra. Nowy filtr czyści wybór i wraca na początek. PPM w grupie
+zachowuje zakres, poza nią rozpoczyna nowy wybór. Wyjaśnienie Do poprawy
+wymienia duplikaty również spoza bieżącej strony.
+
+
+Przyrost 0.24 (2026-11-07): port OdczytKatalogu i serwis przeglądania
+wydzielone od lokalnych komend. Ustawienia → Subiekt GT — przygotowanie
+połączenia → Sprawdź środowisko / Kopiuj raport: ręczny odczyt lokalnych
+metadanych Windows w tle. Nie testuje serwera, Sfery ani licencji.
+Brak konektora GT, migracji i nowych zależności. Licencja Sfery nieustalona.
+ADR-052 i docs/PRZYROST_0_24.md. Zachować dotychczasową edycję lokalną;
+przyszłe źródło GT wymaga zewnętrznej tożsamości i blokady komend zapisu.
+
+
+Przyrost 0.25: Sprzedaż → Allegro ma formularz Device Flow, osobny wybór
+produkcja/Sandbox, jawne otwarcie zgody w przeglądarce, anulowanie, login
+potwierdzony przez /me i tabelę zdalnych szkiców po 50 rekordów. Brak edycji
+zdalnej na tym etapie. Nagłówek i Dashboard śledzą stan sesji; pola sekretu
+maskowane i czyszczone po rozpoczęciu. Szczegóły docs/PRZYROST_0_25.md.
+
+
+Przyrost 0.26 — polecenie właściciela 2026-11-08: konfiguracja Allegro
+w Ustawienia → Integracje, z zapamiętaniem na Windows. Zastępuje zakaz
+utrwalania z sesji 0.25 w tym jawnym zakresie. ADR-054: port MagazynAllegro,
+DPAPI bieżącego użytkownika, wyłącznie szyfrogram, odnowienie tokenu oraz /me
+przed sukcesem. Rozłącz i zapomnij usuwa zapis; zamknięcie go zachowuje.
+Schemat 11 i zależności bez zmian. Raport docs/PRZYROST_0_26.md.
+Allegro jest docelowym wspólnym obszarem wszystkich operacji kanału: nowe
+zamówienia i ich obsługa, szkice, aktywne oferty, ceny/stany i dalsze działania
+udostępniane przez API. Tylko konfiguracja konta jest w Ustawieniach. Nie
+utożsamiać panelu Allegro z samą listą szkiców. Te przyszłe procesy i wspólna
+filtracja zamówień po Allegro/PrestaShop wymagają kolejnych implementacji;
+nie dodawać udawanych statystyk lub działań w tym przyroście.
+
+
+Poprawka 0.26.1 — polecenie właściciela 2026-11-08: Ustawienia → Integracje
+to wspólne miejsce konfiguracji Allegro, Subiekta GT i przyszłych integracji.
+Osobne zakładki, zachowana diagnostyka i zapamiętywanie Allegro. Skrót
+z Allegro wybiera jego zakładkę. GT nadal odłożony; nie dodawać fikcyjnych
+połączeń. Schemat 11 i zależności bez zmian. docs/POPRAWKA_0_26_1.md.
+
+
+Przyrost 0.27 — polecenie właściciela 2026-11-08: przyciski jak na nowym
+screenie referencyjnym. Niebieskie główne akcje, ciemne pomocnicze, ikony,
+zaokrąglenia i karty szybkich akcji z opisem. To zastępuje złote wypełnienie
+przycisków; logo, układ i grupy menu zachowane. Nie kopiować liczb/kont
+z demonstracji. Nie włączać niewdrożonych funkcji. Menu nowej oferty oraz
+odczyt Allegro prowadzą wyłącznie do już zaimplementowanych procesów.
+Schemat 11 bez zmian. Szczegóły docs/PRZYROST_0_27.md.
+
+
+Przyrost 0.28 — właściciel 2026-11-08 zaakceptował podział Ustawień:
+Ogólne / Integracje / Dane i kopie / O programie. W Integracjach lista usług
+ze stanem i konfiguracja obok; Dane aplikacji Allegro zwijane, akcje zależne
+od rzeczywistego stanu połączenia. Nie zastępować obszarów pracy ustawieniami
+konta. GT i PrestaShop nadal w przygotowaniu. Kopia dotychczasowa, diagnostyka
+istniejącym przypadkiem użycia. Schemat 11 i zależności bez zmian.
+Szczegóły docs/PRZYROST_0_28.md.
+
+
+Przyrost 0.29 — polecenie właściciela 2026-11-08: kafelki KPI mają mieć
+pełne białe ikony na kolorowych polach 56 px oraz jasne niebieskie/zielone/
+pomarańczowe/fioletowe tła jak na dostarczonym wycinku. Paleta PALETA_KPI,
+komponent KafelekKPI, lokalne SVG z licencjami i atrybucją. Nie przywracać
+samych cienkich ikon. Nie kopiować demonstracyjnych metryk/procentów.
+Schemat 11 i zależności bez zmian. docs/PRZYROST_0_29.md.
+
+
+Przyrost 0.30 (2026-11-08): pasek producentów wyłącznie z rejestru użytkownika, bez stałych marek; wyszukiwanie nazwa/SKU/EAN, filtry zdjęcia/ceny, lista i kafelki ze wspólnym wyborem oraz akcje wierszy. Schemat 11 bez zmian. Szczegóły: docs/PRZYROST_0_30.md.
+
+
+Poprawka 0.31.1 — właściciel zaakceptował spokojniejszą nawigację: jednolite granatowe nagłówki, bez kolorowych ramek; subtelne kolorowe strzałki, niebieska aktywna zakładka i mniejsze odstępy. Zastępuje kolorowe tła grup z 0.30.7; paleta KPI bez zmian. Szczegóły docs/POPRAWKA_0_31_1.md.
+
+
+Przyrost 0.32: karta Integracje z dwiema kartami kanałów, logotypami i Zarządzaj oraz górny pasek z kanałami, statusem, ustawieniami i profilem według nowej referencji właściciela. Tylko potwierdzone dane sesji; brakujące liczniki/limit/wersja oznaczone —, PrestaShop nadal w przygotowaniu. [Opis](docs/PRZYROST_0_32.md).
+
+
+Przyrost 0.33: ekran Allegro według referencji 2026-11-09 — nagłówek, KPI, zakładki, filtry, tabela i panel szczegółów. Odczyt INACTIVE działa; pozostałe stany, metryki i polecenia zapisu są jawnie niedostępne, bez danych demo. [Opis](docs/PRZYROST_0_33.md), [ADR-056](docs/adr/ADR-056-przestrzen-allegro.md).
+
+
+Przyrost 0.34 — właściciel 2026-11-09: płaskie, kompaktowe przyciski w całym programie według wzoru, cienka ramka i promień 6 px. Nowy biało-srebrny znak VEX w nagłówku i ikonie programu zastępuje herb; nazwa VexLab bez zmian. Dane i działania bez zmian. [Opis](docs/PRZYROST_0_34.md).
+
+## Nowa referencja Dashboardu — 2026-11-09, 0.35
+
+Prompt i nowy screen właściciela zastępują dawny układ głównego Dashboardu:
+siedem KPI w jednym rzędzie przy 1536×1024, sprzedaż + statusy integracji,
+alerty + ranking + zamówienia + kolejka, następnie magazyn + aktywność + AI
+oraz kolorowy pasek akcji. Zachować istniejącą powłokę, globalną wyszukiwarkę,
+logo VEX i płaskie kontrolki. Mniejsze okna: układ pionowy, bez poziomego
+przesuwania strony. Dane nieznane nie są demonstracyjnymi metrykami.
+KafelekKPI ma dodatkowy wariant kompaktowy: 105 px, pole ikony 40 px,
+granatowe tło i subtelna kolorowa poświata, z jasnym odpowiednikiem motywu.
+Konfigurator ukrywa sekcje i zapisuje kolejność; profile planowane osobno.
+
+## Allegro 0.36 — działające zakładki stanów
+
+Zachowany ekran Allegro z 0.33. Wszystkie / Aktywne / Szkice / Aktywowanie /
+Zakończone przełączają rzeczywisty filtr odczytu, stronę i zaznaczenie.
+Przy węższym oknie zakładki zajmują kilka rzędów; panel szczegółów znika
+zgodnie z dotychczasowym progiem. Stan w tabeli i podglądzie pochodzi z API,
+z kolorowym oznaczeniem; status nie wynika z nazwy otwartej zakładki.
+KPI ACTIVE/INACTIVE wymagają potwierdzonego odczytu całego wyniku.
+Niewdrożone Ukryte/Błędy i operacje zapisu nadal niedostępne.
+
+
+## Przyrost 0.39 — ekran Allegro do oceny, 2026-11-10
+
+Polecenie właściciela: spokojny, profesjonalny wzorzec najpierw tylko w Allegro,
+z zachowaniem funkcji, logo i miniatur. Płaskie panele, spójna typografia,
+odstępy i czytelniejsza tabela w obu motywach. Nieczynne przyszłe działania
+zebrane w menu; nowego stylu nie przenosić na resztę bez oceny właściciela.
+Zmiana zgody na zapis przez osobny Device Flow bez usuwania połączenia:
+stara sesja/zapis zachowane do sukcesu, to samo konto/środowisko, obsługa
+anulowania/odmowy. Schemat 11 i dane użytkownika bez zmian. Właściciel
+potwierdził zapis tytułu/opisu w 0.38. Raport: docs/PRZYROST_0_39.md.
+Następny etap: ZIP → nowe szkice Allegro, zdjęcia, walidacja i raport;
+publikacja jako osobna potwierdzana akcja. W 0.39 niewdrożony.
+
+
+Poprawka 0.39.1 — polecenie właściciela 2026-11-10: KPI Allegro mają
+kolorystykę Dashboardu (granatowa baza i subtelna kolorowa poświata), zamiast
+płaskich teł 0.39. Statusy tabeli i szczegółów: Aktywna zielona, Zakończona
+czerwona, Szkic żółty; czytelne także po zaznaczeniu i w obu motywach.
+Bez zmiany funkcji, układu, logo, miniatur, danych lub schematu 11.
+Raport: docs/POPRAWKA_0_39_1.md.
+
+## ZIP → Allegro 0.40
+
+Nowe oferty → Oferty z paczki → Przygotuj szkice w Allegro otwiera osobny
+plan z jawnym kontem/środowiskiem, cenami brutto, parametrami i raportem.
+Nie zastępować nazwy „szkic” nazwą „publikacja”. Tworzenie wymaga potwierdzenia
+z domyślnym Nie. Sieć w tle, widoczny postęp, zatrzymanie po bieżącym żądaniu.
+Tabela pokazuje pełny wynik, a szczegóły i CSV zawierają przyczynę odrzucenia
+lub nieznanego wyniku. Oba motywy korzystają z istniejącego Design Systemu.
+
+
+## 0.75 — aktualizacja wizualna na polecenie właściciela
+
+Wygląd określa teraz [ADR-098](docs/adr/ADR-098-premium-system-wizualny.md)
+i [opis przyrostu](docs/PRZYROST_0_75.md): Geist, JetBrains Mono, warstwowe
+powierzchnie #070B14/#0C1220/#121A2B, główne akcje #3B82F6, mniej ramek.
+Starsze rozdziały nadal opisują zachowany układ i funkcje; ich paleta i fonty
+są zastąpione powyższym poleceniem. Oryginalny obraz referencyjny nie jest edytowany.

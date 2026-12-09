@@ -1,0 +1,95 @@
+[importlinter]
+root_package = vexlab
+include_external_packages = True
+
+[importlinter:contract:centrum-bez-frameworkow]
+name = Centrum bez Qt i klientow HTTP
+type = forbidden
+source_modules =
+    vexlab.rdzen
+    vexlab.domena
+    vexlab.przypadki_uzycia
+forbidden_modules =
+    PySide6
+    requests
+    httpx
+    sqlite3
+
+[importlinter:contract:rdzen]
+name = Granice warstwy rdzen
+type = forbidden
+source_modules =
+    vexlab.rdzen
+forbidden_modules =
+    vexlab.domena
+    vexlab.przypadki_uzycia
+    vexlab.adaptery
+    vexlab.kanaly
+    vexlab.gui
+    vexlab.bootstrap
+    vexlab.__main__
+allow_indirect_imports = True
+
+[importlinter:contract:domena]
+name = Granice warstwy domena
+type = forbidden
+source_modules =
+    vexlab.domena
+forbidden_modules =
+    vexlab.przypadki_uzycia
+    vexlab.adaptery
+    vexlab.kanaly
+    vexlab.gui
+    vexlab.bootstrap
+    vexlab.__main__
+allow_indirect_imports = True
+
+[importlinter:contract:przypadki_uzycia]
+name = Granice warstwy przypadki_uzycia
+type = forbidden
+source_modules =
+    vexlab.przypadki_uzycia
+forbidden_modules =
+    vexlab.adaptery
+    vexlab.kanaly
+    vexlab.gui
+    vexlab.bootstrap
+    vexlab.__main__
+allow_indirect_imports = True
+
+[importlinter:contract:adaptery]
+name = Granice warstwy adaptery
+type = forbidden
+source_modules =
+    vexlab.adaptery
+forbidden_modules =
+    vexlab.kanaly
+    vexlab.gui
+    vexlab.bootstrap
+    vexlab.__main__
+allow_indirect_imports = True
+
+[importlinter:contract:kanaly]
+name = Granice warstwy kanaly
+type = forbidden
+source_modules =
+    vexlab.kanaly
+forbidden_modules =
+    vexlab.adaptery
+    vexlab.gui
+    vexlab.bootstrap
+    vexlab.__main__
+allow_indirect_imports = True
+
+[importlinter:contract:gui]
+name = Granice warstwy gui
+type = forbidden
+source_modules =
+    vexlab.gui
+forbidden_modules =
+    vexlab.domena
+    vexlab.adaptery
+    vexlab.kanaly
+    vexlab.bootstrap
+    vexlab.__main__
+allow_indirect_imports = True

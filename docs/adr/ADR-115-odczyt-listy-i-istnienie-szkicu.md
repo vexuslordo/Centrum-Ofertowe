@@ -1,0 +1,13 @@
+# ADR-115 — kompletność listy i potwierdzone istnienie szkicu
+
+Status: zgłoszenia właściciela 02.12.2026, odczyt listy Allegro oraz utworzone szkice z niepotwierdzoną treścią/produktem.
+
+Pierwszy zrzut przedstawia zbiorczy błąd kilku różnych warunków odczytu listy. Nie dowodzi przekroczenia limitu ani przyczyny na koncie. Rozdzielamy zmianę licznika/powtórzone ID, brak strony, nieprawidłową strukturę oraz rzeczywisty totalCount>100000. Dla statusów Produktów raz ponawiamy cały odczyt po zmianie lub luce, z nowym niezależnym stanem; nigdy nie sklejamy dwóch przebiegów. Nie ponawiamy w ten sposób braku uprawnień, przekroczonego limitu lub uszkodzonej struktury. Anulowanie blokuje drugą próbę. Wszystkie żądania GET. Import katalogu nadal zachowuje własną kontrolę i wznawianie stron.
+
+Po niepowodzeniu pierwszego odczytu kontroler planuje kolejny odczyt po istniejącym interwale5min dla błędów listy/sieci/formatu/statusów. Błędy dostępu i limitu nie uruchamiają go. Nowy odczyt zatrzymuje poprzedni timer; anulowanie i zmiana konta również. Stare callbacki nadal ignorowane. Brak kompletnej listy nie staje się dowodem aktywności lub zakończenia ofert. Nie przechowujemy fałszywych zielonych kropek.
+
+Drugi zrzut pokazuje istniejące szkice z ID i różnicami treści lub brakiem potwierdzenia produktu katalogowego. Istnienie oferty nie jest równoznaczne ze zgodnością danych lub gotowością do publikacji. Klasyfikujemy brak potwierdzenia produktu jako odczytany szkic wyłącznie przy zgodności ID z zaakceptowaną próbą201/202 (dla202 także metadane operacji), SKU i stanu INACTIVE. Inne ID/SKU/stany nie uzyskują tego potwierdzenia. Porównania nazwy/kategorii/parametrów katalogu, odcisku, zdjęć, opisu i danych sprzedaży nie są osłabiane. Informacja o znanym utworzeniu jest osobna od wyniku kontroli danych.
+
+UI pokazuje „Utworzono · sprawdź” dla odczytanego szkicu z różnicami; licznik utworzonych uwzględnia ten dowód, a osobny licznik wskazuje treść/produkt wymagające sprawdzenia. Nieznany wynik pozostaje osobny. Diagnostyka rozróżnia m.in. liczbę zdjęć, format ich adresów i treść/układ opisu. Zachowujemy ID, historyczny odcisk i blokadę ponownego POST. Sprawdź wyniki odczytuje poprzednią próbę; nie tworzy duplikatu. Nie przypisujemy przyczyny rzeczywistej rozbieżności treści bez odczytu danych konta.
+
+Brak migracji katalogu13/biblioteki1, zmian cen/dostępności i publikacji. Testy na syntetycznych odpowiedziach oraz izolowanych rejestrach: zmiana stron i ograniczenie prób, klasy błędów, harmonogram, istnienie szkicu niezależne od produktu, utrzymana blokada i pojedynczy POST. Brak rzeczywistych żądań do konta użytkownika.

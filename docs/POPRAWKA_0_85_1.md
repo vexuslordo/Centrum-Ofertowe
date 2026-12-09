@@ -1,0 +1,13 @@
+# 0.85.1 — zakres dni przy liście rozmów
+
+Na polecenie właściciela 01.12.2026 wybór okresu jest widoczny bezpośrednio pod nagłówkiem Rozmowy w lewej kolumnie. Zamiast dotychczasowych 1/7/30 dni w mało widocznym nagłówku całego modułu ma opcje: ostatnie 24 godziny, 3, 5, 7, 10, 30, 90 dni oraz wszystkie daty. Domyślne Wszystkie daty zachowuje poprzednie działanie. Wybór obowiązuje w bieżącym panelu, bez utrwalania treści i bez nowego zapisu preferencji.
+
+Zakres odnosi się do ostatniej aktywności rozmowy (lastMessageDateTime), nie daty pojedynczej wiadomości ani zakupu. 1 dzień oznacza 24 godziny wstecz; przedział jest domknięty. Porównanie uwzględnia strefę czasową, odniesienie UTC aktualizuje się po wyborze zakresu i po odczycie strony. Brak lub nieprawidłowy czas oraz daty przyszłe nie są wliczane do ograniczonego okresu. Wszystkie daty nadal pokazują wczytane rozmowy bez ograniczenia czasu.
+
+Filtr działa na wczytanych danych i wszystkich stronach doładowanych później podczas przewijania. Nie wysyła nowego parametru API ani nie pobiera automatycznie całej skrzynki. Przewijanie pozostaje bez przycisków stron, z tym samym retry i kontrolą sesji. Zmiana zakresu podczas pobierania nie odrzuca poprawnej nieprzefiltrowanej strony: po jej otrzymaniu stosowany jest aktualny zakres. Aby odczytać bieżącą listę z Allegro, służy dotychczasowe Odśwież.
+
+KPI Wczytane w zakresie, Nieodczytane i liczniki Wszystkie/Nieodczytane obejmują wczytane rozmowy z okresu, niezależnie od wyszukiwanego tekstu. Nagłówek Rozmowy pokazuje widoczną liczbę po wszystkich filtrach. Tooltip odróżnia widoczne, w zakresie oraz wczytane łącznie. Nie przedstawiamy tych liczb jako wielkości całej skrzynki Allegro.
+
+Zmiana okresu czyści bieżący wybór i zachowuje roboczą odpowiedź/notatkę w RAM tak samo jak dotychczasowe filtry. Spóźniona odpowiedź poprzedniej rozmowy nie odtwarza ukrytej treści. Jeżeli po doładowaniu wybrany wątek przestaje pasować do okresu, jego widok jest czyszczony bez automatycznego wyboru innego klienta. Zmiana konta/zamknięcie nadal czyści dane. Zwroty, reklamacje i dyskusje zachowują własne widoki; wybór dotyczy rozmów.
+
+Bez zmian API, scope, modelu danych, SQLite, retencji kopii i wysyłki. Testy: wszystkie presety i położenie kontrolki, granice czasu i +01:00, metryki, odczyt kolejnej strony po zmianie okresu, brak dodatkowego HTTP od samego filtra, zachowanie szkicu i odrzucenie spóźnionej treści. Przegląd natywnego GUI w motywach ciemnym/jasnym przy 900×650, 1366×768 i 1920×1080; bez rzeczywistych danych klientów. Brak nowej akceptacji natywnej Windows na urządzeniu właściciela.

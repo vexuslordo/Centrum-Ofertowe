@@ -1,0 +1,228 @@
+VexLab 0.34 — uruchomienie
+
+1. Zamknij poprzednie okna programu po zakończeniu operacji.
+2. Rozpakuj nowy ZIP do osobnego folderu.
+3. Otwórz folder VexLab i uruchom „Uruchom VexLab.cmd”.
+
+Program używa dotychczasowego katalogu danych. Bieżący schemat: 11.
+Przyrost 0.26 nie zmienia schematu ani danych katalogu. Nie usuwaj aktywnej bazy.
+
+Allegro: Ustawienia → Integracje → Allegro — połączenie konta.
+Zaznacz Zapamiętaj połączenie na tym komputerze. Windows zabezpieczy dane;
+program wznowi konto po kolejnym uruchomieniu. Rozłącz i zapomnij usuwa zapis.
+Działania kanału pozostają w zakładce Allegro. Szczegóły: docs/PRZYROST_0_26.md.
+
+Poniżej historyczne instrukcje przyrostów. Ich starsze ograniczenia i numery
+schematów opisują tamte wersje; bieżący zakres podaje README.md.
+
+Produkty: zaznaczanie wielu / wszystkich wynikow, zmiana producenta
+i opisu zaznaczonych oraz potwierdzane usuwanie z kopia.
+Cenniki: wybierz kolumne ceny sugerowanej, walute i netto/brutto.
+Aby uzupelnic ceny obecnych Produktow, uzyj osobnego podgladu
+uzupelniania brakujacych cen po SKU — bez kasowania katalogu.
+
+Zdjecia: wpisz wlasny URL HTTPS w Producenci → Edytuj. W formularzu
+pojedynczego Produktu pobierz kandydatow po SKU i zaznacz zdjecia do zapisu.
+Pierwszy adapter: publiczny katalog Shopify; nie dowolna strona.
+Odbior konkretnej witryny na Windows pozostaje do wykonania.
+Nie ma masowego pobierania zdjec ani podlaczonego platnego OpenAI API.
+
+Dokladne kroki: docs/PRACA_Z_KATALOGIEM_0_6.md.
+W razie bledu zachowaj komunikat z okna uruchamiania.
+Pierwsza instalacja: README.md.
+
+0.6.1 usuwa blokowanie okna po edycji masowej duzego zaznaczenia.
+Zamknij poprzednia wersje po zakonczeniu operacji. Rozpakuj nowy ZIP osobno
+i uruchom Uruchom VexLab.cmd. Schemat 4 bez zmian, dane w dotychczasowym katalogu.
+
+0.7: Produkty -> zaznacz jeden wiersz -> Galeria zaznaczonego produktu.
+Dodaj pliki JPG/PNG/WebP, zmien kolejnosc, usun zbedne, Zapisz galerie.
+Pierwsze zdjecie jest miniatura. Do 5 zdjec. Anuluj nie zapisuje zmian.
+Przed zapisem automatyczna kopia w kopie_zdjec w katalogu danych.
+
+0.7.1: Zdjecia i media to osobna zakladka. Zaznacz produkt i otworz galerie.
+
+0.8: Dodaj lub edytuj Produkt -> Pasuje do motocykli...
+Dodaj marke/model i opcjonalne roczniki/wariant. Mozna miec kilka motocykli
+lub pozostawic pusta liste. Zastosuj w formularzu, potem Zapisz lokalnie.
+Dopasowania sa widoczne w Szczegolach Produktu.
+Pierwsze uruchomienie aktualizuje baze do schematu 5 z kopia w kopie_migracji.
+Nie otwieraj nowej bazy starsza wersja programu. Przed powrotem do 0.7.1
+zachowaj biezaca baze i przywroc kopie schematu 4 (bez pozniejszych zmian).
+
+0.9: Cenniki -> Importuj dopasowanie do motocykla -> wskaz kolumny marki,
+modelu i opcjonalnie rocznikow/wariantu -> Sprawdz i pokaz podglad.
+Bledne wartosci pozostaja w Do poprawy do korekty, takze po restarcie.
+Jeden wiersz - jedno dopasowanie, bez odgadywania z nazwy i scalania SKU.
+Aktualizacja do schematu 6 z kopia. Powrot do 0.8 wymaga kopii schematu 5.
+
+0.9.1: Masowa edycja ma osobny ekran. Wybierz produkty na tej stronie,
+kliknij Ustaw zmiane zaznaczonych..., wybierz pola i zapisz.
+Zaznacz wszystkie wyniki dotyczy tylko biezacych filtrow.
+Nie ma tu dodawania, importu ani usuwania produktow. Schemat 6 bez zmian.
+
+0.10: Nowe oferty -> Wybierz ZIP -> Wczytaj profil lub ustaw plik JSON/pola.
+Sprawdz i pokaz oferty. Dwuklik otwiera opis, zrodlo i uklad sekcji.
+Zapisz profil jako... zachowuje wlasne ustawienia odczytu w osobnym pliku.
+To etap podgladu: bez zapisu Ofert i publikacji do Allegro. Zdjecia jako URL.
+Logo z transparentnym tlem i nowa paleta. Schemat 6 bez zmian.
+
+0.10.1: Nowe oferty -> Wybierz gotowa paczke ZIP.
+Profil wewnatrz ZIP zostanie odczytany automatycznie i pojawia sie oferty.
+Kliknij Dodaj nowe produkty do katalogu, aby zapisac SKU, nazwy i opisy.
+Istniejace SKU zachowane, bledne pozycje w Cenniki -> Do poprawy.
+Zdjecia, ceny, EAN i uklad pozostaja w paczce, bez wysylki do Allegro.
+Starszy ZIP bez profilu: Wczytaj profil z pliku albo uzyj gotowego ZIP-a.
+
+0.12: Raz wczytaj ZIP z profilem albo profil z pliku. Program zapamieta uklad.
+Kolejne paczki tego samego formatu dzialaja bez profilu, takze po restarcie.
+Kilka dopasowan -> wybierz uklad z listy. Nowy format -> jednorazowy profil.
+Edytor jest w Konfiguracji zaawansowanej; normalnie nie jest potrzebny.
+Nowy wyglad zachowuje uklad i logo. Schemat 6 bez zmian.
+Ceny kanalow z API oraz kolorowe porownania nie sa jeszcze wdrozone.
+Cenniki -> Do poprawy: Usun zaznaczone wpisy lub Wyczysc liste.
+Potwierdz usuniecie; przed nim powstaje kopia bazy w kopie_importow.
+Produkty w katalogu oraz pliki cennikow pozostaja bez zmian.
+
+0.12: Nowe oferty -> ZIP -> Oferty z paczki -> Zapisz jako lokalne szkice.
+Po potwierdzeniu otworz zakladke Szkice. Tresc pozostaje po restarcie.
+Baza jest aktualizowana do schematu 7 z kopia w kopie_migracji.
+Do powrotu do starszej wersji potrzebna jest baza sprzed migracji.
+Wysylka do szkicow Allegro i publikacja nie sa jeszcze dostepne.
+
+0.13: Szkice -> Edytuj tytul i opis. Tekst widoczny z formatowaniem.
+Przeciagaj sekcje lub uzyj strzalek, dodawaj tekst i adresy zdjec.
+Zapisz utrwala opis i uklad razem. Anuluj nie zmienia danych.
+Schemat bazy nadal 7. Miniatury z internetu nie sa pobierane w edytorze.
+
+0.13.1: Szkice -> zaznacz wiersze Ctrl/Shift -> Usun zaznaczone szkice.
+Zaznacz wszystkie wyniki lub Ctrl+A w tabeli wybiera wyniki filtra.
+Usun wszystkie wyniki czysci biezacy filtr; wyczysc wyszukiwanie, aby
+objac cala lokalna liste. Wymagane potwierdzenie; powstaje kopia bazy.
+Produkty pozostaja w katalogu.
+
+0.14: nowy wyglad inspirowany Windows 11, zachowane menu i funkcje.
+W Ustawieniach mozesz wybrac motyw jasny, ciemny lub systemowy.
+Schemat bazy pozostaje 7; aktualizacja wygladu nie wymaga migracji danych.
+
+0.14.1: kolorowe ikony w menu, osobne znaki Allegro i PrestaShop.
+Dzialaja offline, w obu motywach i po zwinieciu menu.
+Funkcje oraz dane pozostaja zachowane.
+
+0.15: Produkty -> Wiecej akcji lub prawy przycisk myszy na tabeli.
+W menu sa szczegoly, edycja, galeria, zmiana masowa, zaznaczanie, eksport
+oraz usuwanie. Shift+F10 otwiera menu z klawiatury. Procesy i dane zachowane.
+Schemat bazy nadal 7.
+
+0.15.1: krotsze nazwy w Wiecej akcji i pod prawym przyciskiem myszy.
+Szczegoly, Edytuj, Galeria, Masowa edycja, Do poprawy, Eksportuj CSV.
+Dzialanie i dane pozostaja zachowane. Baza nadal schemat 7.
+
+0.18:
+Baza aktualizuje sie do schematu 10 z kopia w kopie_migracji.
+Powrot do 0.17.1 wymaga zabezpieczenia obecnej bazy i przywrocenia kopii
+schematu 9; pozniejsze zmiany nie znajda sie w starej kopii.
+Cenniki: opcjonalny EAN, Ustaw jako bazowy, Aktualizuj cennik i historia cen.
+Kliknij Do poprawy, aby przeczytac przyczyne. Po zapisie kreator sie czysci.
+Szybkie akcje: Edytuj na dashboardzie, wybor i kolejnosc zapisywane lokalnie.
+Zdjecia: zaznacz produkty, PPM -> Pobierz zdjecia, wpisz wlasny adres strony
+producenta (publiczny Shopify), ustaw limit i rozpocznij. Istniejace galerie
+pozostaja. Jedna kopia bazy na serie zajmuje dodatkowe miejsce.
+Weryfikacja na zywo z Evotech i odbior Windows pozostaja do wykonania.
+
+0.19:
+Cenniki: po ustawieniu kolumn i podgladzie wybierz Profil -> Zapamietaj uklad.
+Nastepny plik zgodnego ukladu otworzy podglad automatycznie; kilka profili
+wymaga wyboru. Sprawdz producenta, walute i netto/brutto przed zapisem.
+Ustawienia importu rozwijaja kolumny i probke. Profil -> Usun profil
+pozostawia zapisane cenniki i produkty. Profile sa w katalogu danych
+uzytkownika/profile_cennikow; nie trzeba dolaczac ich do cennika.
+Zgoda na zapisane wyniki formul jest osobna dla kazdego pliku.
+Baza nadal schemat 10. Brak nowych integracji i platnego AI.
+
+0.20:
+Paczki ZIP zapisuja tylko lokalne szkice, bez zakladania Produktow.
+Stare kartoteki i powiazane szkice pozostaja. Katalog docelowo Subiekt GT
+wyłącznie do odczytu; polaczenie nie jest jeszcze wdrozone.
+Migracja do schematu 11 tworzy kopie. Powrot do 0.19 wymaga zabezpieczenia
+obecnej bazy i przywrocenia kopii schematu 10. Pozniejsze zmiany nie beda
+w starej kopii; nie uruchamiaj 0.19 na schemacie 11.
+
+0.20.1:
+Kliknij belke Produkty / Oferty / Sprzedaz / Analityka / Narzedzia,
+aby rozwinac lub zwinac jej zakladki. Stan grup jest zapamietywany.
+Klawiatura: Tab do belki i Spacja. Globalne Zwin menu nadal pokazuje ikony.
+Bez zmiany schematu bazy 11 i danych biznesowych.
+Podglad oferty ZIP i podglad zapisanego szkicu pokazuja zdjecia galerii
+oraz ukladu sekcji. Obrazy HTTPS pobierane sa w tle, bez zapisu do bazy.
+Przy braku dostepu do zdjecia widoczny jest komunikat bledu.
+
+0.20.2:
+Kolorowe belki menu i bardziej zaokraglone rogi. Dzialanie i ustawienia
+rozwijania bez zmian. Schemat 11 bez migracji.
+
+0.20.3:
+Subtelniejsze kolory zwinietych belek, wieksze odstepy miedzy grupami,
+wyrownane marginesy i menu bez poziomego przesuwania. Funkcje bez zmian.
+
+0.20.4:
+Systemowy pasek tytulu podaza za motywem aplikacji. Windows 11 obsluguje
+kolor naglowka, Windows 10 ciemny wariant systemowy. Nie wymaga instalacji
+nowych zaleznosci. Zachowane przyciski i obsluga okna. Schemat 11 bez zmian.
+
+0.21:
+Miniatury katalogu wczytuja sie w tle dla widocznych wierszy. Nie trzeba
+wlaczac nowej opcji. Odśwież ponawia odczyt zdjęć. Zaznacz wszystkie nadal
+dotyczy wszystkich wynikow filtra. Cache miniatur pozostaje tylko w RAM;
+nie zmniejsza juz zapisanej bazy i nie usuwa zdjec ani kopii.
+Schemat 11 bez migracji; Subiekt GT i integracje nadal w przygotowaniu.
+
+0.22:
+Katalog ma strony: Poprzednia / Nastepna i 100, 250 lub 500 na strone.
+Szukanie i sortowanie obejmuja caly katalog. Zaznacz wszystkie / Ctrl+A
+nadal wybiera wszystkie wyniki filtra, nie tylko biezaca strone.
+Ctrl/Shift rozszerza wybor; Odznacz lub Escape czysci caly wybor widoku.
+Zmiana filtra rozpoczyna nowy wybor. Eksport i Usun wszystkie wyniki
+obejmuja wszystkie strony. Schemat 11 bez migracji. Konektor GT nadal
+nie jest wdrozony.
+
+0.23:
+Pozycje Cennikow maja strony po 100/250/500, wyszukiwanie i filtr stanu
+obejmuja caly dokument. Ctrl+A / Zaznacz wszystkie wybiera wszystkie
+wyniki filtra. Wybor zachowany miedzy stronami; Odznacz lub Escape
+czysci calosc. Dodaj do katalogu dodaje tylko wskazane pozycje.
+Duplikaty SKU i porownania cen uwzgledniaja rowniez pozostale strony.
+Schemat 11 bez migracji. Nie jest to polaczenie z Subiektem.
+
+
+Przyrost 0.24 (2026-11-07): port OdczytKatalogu i serwis przeglądania
+wydzielone od lokalnych komend. Ustawienia → Subiekt GT — przygotowanie
+połączenia → Sprawdź środowisko / Kopiuj raport: ręczny odczyt lokalnych
+metadanych Windows w tle. Nie testuje serwera, Sfery ani licencji.
+Brak konektora GT, migracji i nowych zależności. Licencja Sfery nieustalona.
+ADR-052 i docs/PRZYROST_0_24.md. Zachować dotychczasową edycję lokalną;
+przyszłe źródło GT wymaga zewnętrznej tożsamości i blokady komend zapisu.
+
+Allegro (0.25): Sprzedaż → Allegro. Wpisz dane własnej aplikacji Device Flow
+bezpośrednio w programie, Połącz konto → Otwórz zgodę w Allegro.
+Po zgodzie i sprawdzeniu /me program pobierze listę szkiców. Dane logowania
+nie są zapamiętywane po zamknięciu. Wymagane zakresy i opis:
+docs/PRZYROST_0_25.md. Pełna treść, edycja i zapis szkiców nadal do wdrożenia.
+
+
+Allegro 0.26: łączenie jest teraz w Ustawienia → Integracje → Allegro.
+Na Windows opcja Zapamiętaj połączenie na tym komputerze wznawia konto
+po restarcie. Rozłącz i zapomnij usuwa lokalne dane połączenia.
+W zakładce Allegro pozostaje praca ze szkicami i skrót do konfiguracji.
+Szczegóły: docs/PRZYROST_0_26.md.
+
+0.26.1: Ustawienia → Integracje → Allegro / Subiekt GT. Tu będzie konfiguracja kolejnych integracji.
+
+0.27: nowy wygląd przycisków według wzoru. Niebieska główna akcja, ikony i karty szybkich akcji.
+
+0.28: Ustawienia mają cztery zakładki: Ogólne, Integracje, Dane i kopie,
+O programie. Łączenie Allegro: Integracje → Allegro → Dane aplikacji.
+
+0.29: nowe kolory i pełne ikony kafelków Dashboardu według wzoru.
+
+0.30: dynamiczni producenci, wyszukiwanie, filtry oraz lista i kafelki katalogu.
