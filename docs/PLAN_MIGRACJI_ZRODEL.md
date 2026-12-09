@@ -1,6 +1,6 @@
 # Plan migracji źródeł do Git
 
-Stan: przygotowane do decyzji właściciela, nie wdrożone. Zadanie: [#1](https://github.com/vexuslordo/Centrum-Ofertowe/issues/1).
+Stan: właściciel zatwierdził publikację źródeł i scalenie do main 2026-12-09. Zadanie: [#1](https://github.com/vexuslordo/Centrum-Ofertowe/issues/1).
 
 ## Punkt wyjścia
 
@@ -50,3 +50,7 @@ Gałąź źródeł nie została zacommitowana ani wypchnięta na GitHub. Próbn�
 ## Ograniczenia uprawnień integracji
 
 Integracja pozwoliła utworzyć wydanie, zgłoszenia i gałąź dokumentacji. GitHub zwrócił 403 przy próbie zmiany opisu repozytorium i odczycie administracyjnych uprawnień Actions; tych ustawień nie zmieniono. Upload pliku do Releases został odrzucony przez endpoint przesyłania (401), dlatego wydanie zawiera sprawdzone linki do istniejących plików w niezmiennym commicie gałęzi pobierania. Nie proszono o tokeny i nie obchodzono ograniczeń.
+
+## Zatwierdzenie 2026-12-09
+
+Właściciel odpowiedział „Tak” na pytanie o publikację przygotowanych źródeł oraz scalenie zmian do main. Powyższy opis przygotowań zachowano jako historię decyzji. Import obejmuje kod i testy zgodne z paczką 0.103.4; nie zmienia funkcjonalności aplikacji. Bieżące wyniki CI są dostępne w zakładce Actions.

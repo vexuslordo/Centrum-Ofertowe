@@ -1,0 +1,208 @@
+{
+  "files": 257,
+  "lines": 59737,
+  "layers": {
+    "__main__.py": 5,
+    "__init__.py": 1,
+    "bootstrap.py": 290,
+    "gui": 39251,
+    "rdzen": 18,
+    "adaptery": 7049,
+    "domena": 548,
+    "przypadki_uzycia": 9328,
+    "kanaly": 3247
+  },
+  "largest_files": [
+    [
+      3242,
+      "src/vexlab/gui/okno.py"
+    ],
+    [
+      2660,
+      "src/vexlab/gui/nowe_szkice_allegro.py"
+    ],
+    [
+      1284,
+      "src/vexlab/adaptery/katalog_sqlite.py"
+    ],
+    [
+      1097,
+      "src/vexlab/gui/zamowienia_allegro.py"
+    ],
+    [
+      1009,
+      "src/vexlab/przypadki_uzycia/nowe_szkice_allegro.py"
+    ],
+    [
+      979,
+      "src/vexlab/gui/wiadomosci_allegro.py"
+    ],
+    [
+      942,
+      "src/vexlab/gui/importowanie.py"
+    ],
+    [
+      931,
+      "src/vexlab/gui/cenniki.py"
+    ],
+    [
+      883,
+      "src/vexlab/gui/allegro.py"
+    ],
+    [
+      863,
+      "src/vexlab/gui/dashboard.py"
+    ],
+    [
+      850,
+      "src/vexlab/gui/pelna_karta_klienta.py"
+    ],
+    [
+      776,
+      "src/vexlab/gui/obszar_allegro.py"
+    ],
+    [
+      751,
+      "src/vexlab/gui/paczki_ofert.py"
+    ],
+    [
+      695,
+      "src/vexlab/gui/ustawienia_sprzedazy_allegro.py"
+    ],
+    [
+      682,
+      "src/vexlab/gui/porownanie_cen_allegro.py"
+    ]
+  ],
+  "largest_functions": [
+    [
+      416,
+      "src/vexlab/gui/nowe_szkice_allegro.py",
+      150,
+      "__init__"
+    ],
+    [
+      393,
+      "src/vexlab/gui/design_system.py",
+      241,
+      "zastosuj_motyw"
+    ],
+    [
+      370,
+      "src/vexlab/gui/zamowienia_allegro.py",
+      177,
+      "__init__"
+    ],
+    [
+      315,
+      "src/vexlab/gui/ustawienia_sprzedazy_allegro.py",
+      52,
+      "__init__"
+    ],
+    [
+      308,
+      "src/vexlab/gui/nowe_szkice_allegro.py",
+      2093,
+      "uzupelnij"
+    ],
+    [
+      259,
+      "src/vexlab/gui/pelna_karta_klienta.py",
+      61,
+      "__init__"
+    ],
+    [
+      247,
+      "src/vexlab/adaptery/allegro_http.py",
+      175,
+      "wyslij"
+    ],
+    [
+      237,
+      "src/vexlab/gui/okno.py",
+      442,
+      "_zbuduj"
+    ],
+    [
+      233,
+      "src/vexlab/bootstrap.py",
+      21,
+      "uruchom_gui"
+    ],
+    [
+      211,
+      "src/vexlab/gui/reczna_oferta.py",
+      42,
+      "__init__"
+    ],
+    [
+      211,
+      "src/vexlab/gui/allegro.py",
+      50,
+      "__init__"
+    ],
+    [
+      210,
+      "src/vexlab/gui/uklad_wiadomosci.py",
+      45,
+      "__init__"
+    ],
+    [
+      209,
+      "src/vexlab/gui/cenniki.py",
+      63,
+      "__init__"
+    ],
+    [
+      198,
+      "src/vexlab/gui/uklad_konfiguracji_sprzedazy.py",
+      426,
+      "_motyw"
+    ],
+    [
+      182,
+      "src/vexlab/przypadki_uzycia/nowe_szkice_allegro.py",
+      828,
+      "sprawdz"
+    ],
+    [
+      180,
+      "src/vexlab/gui/paczki_ofert.py",
+      180,
+      "__init__"
+    ],
+    [
+      179,
+      "src/vexlab/gui/okno.py",
+      1521,
+      "_produkty"
+    ],
+    [
+      178,
+      "src/vexlab/gui/uklad_nowych_ofert.py",
+      39,
+      "__init__"
+    ],
+    [
+      177,
+      "src/vexlab/gui/wybor_kategorii_allegro.py",
+      83,
+      "__init__"
+    ],
+    [
+      177,
+      "src/vexlab/gui/producenci_premium.py",
+      225,
+      "__init__"
+    ]
+  ],
+  "functions_over_100": 60,
+  "files_over_800": 11,
+  "broad_exceptions": [
+    [
+      "src/vexlab/gui/zadania.py",
+      37
+    ]
+  ],
+  "dynamic_count": 112
+}

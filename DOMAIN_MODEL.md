@@ -1,6 +1,6 @@
-# CENTRUM OFERTOWE — model domenowy
+# VexLab — model domenowy
 
-Wersja 0.3 • 2026-11-02 • model koncepcyjny do zatwierdzenia, nie schemat wdrożonej bazy.
+Wersja 0.3 + przyrost katalogu • 2026-11-02 • model koncepcyjny. Wyłącznie opisany niżej zakres Produktu ma implementację; pozostałe propozycje nie są schematem bazy.
 
 ## 1. Jak interpretować model
 
@@ -387,3 +387,116 @@ Problem ma stabilny kod, typ i ID obiektu, pole/obszar, wagę oraz status rozwi�
 P: opisy przyjęte przez użytkownika — Katalog lub Sprzedaż zależnie od celu; parametry i media katalogowe — Katalog; układ i nadpisania Oferty — Sprzedaż; wykonanie importu/AI/synchronizacji — Automatyzacja i wykonanie; potwierdzony status publikacji — obserwacja platformy. Własność cen i dostępności pozostaje N. Dostawca AI nie staje się źródłem prawdy o Produkcie.
 
 Rozszerzenia przeglądać w etapie 3, zanim powstaną nowe tabele. Oznaczenie szczegółów jako P nie usuwa wymaganych opcji ze zakresu; oddziela zatwierdzony cel od jeszcze nieustalonego sposobu modelowania.
+
+## 10. Zatwierdzony kierunek pierwszego katalogu — ADR-020
+
+Odpowiedzi właściciela z 2026-11-02: SKU jest obowiązkowe i unikalne;
+porównanie ignoruje wielkość liter. Pisownia wyświetlana jest zachowana.
+Pierwszy wdrożony scenariusz obejmuje nazwę, SKU i opcjonalny opis lokalnego
+Produktu. Nie obejmuje relacji do pozostałych bytów, cen ani magazynu.
+ID UUID i wersja edycji są jawnymi technicznymi decyzjami tego przyrostu,
+a nie zmianą identyfikacji wszystkich 16 pojęć. Szczegóły, niezmienniki,
+porty i konsekwencje: [ADR-020](docs/adr/ADR-020-lokalny-katalog-i-sqlite.md).
+Pozostałe części karty 5.1 i pozostałe karty zachowują status propozycji.
+
+## 11. Przyrost Producenta — ADR-022
+
+Decyzja właściciela z 2026-11-02: Produkt może mieć zero lub jednego Producenta.
+Wdrożony rejestr zawiera ID, nazwę, aktywność i wersję. Zmiana nazwy zachowuje
+ID; dezaktywacja zachowuje istniejące odwołania, ale blokuje nowe przypisania.
+Nazwa sama nie ustanawia tożsamości ani automatycznej deduplikacji.
+Nie utożsamiamy Producenta z Dostawcą/PodmiotemGPSR. Szczegóły pozostałych
+pól i relacji z karty 5.2 zachowują status propozycji.
+[Wdrożony scenariusz](docs/adr/ADR-022-producenci-propozycja.md).
+
+## Uzupełnienie 0.4
+
+Przegląd i CSV nie dodają bytów ani reguł domenowych. Widok katalogu i wynik
+eksportu są DTO przypadków użycia. Przyszły import i profile mapowania
+(ADR-023) wymagają osobnego ustalenia źródeł prawdy i konfliktów przed zapisem.
+
+## Zakres asortymentu — doprecyzowanie właściciela, 2026-11-02
+
+Katalog obejmuje produkty dopasowane do konkretnych motocykli, uniwersalne
+oraz niezwiązane z motocyklami. Marka/model/rocznik pojazdu nie są
+obowiązkowymi cechami każdego Produktu. Producent produktu i marka motocykla
+są różnymi informacjami. Brak zapisanych dopasowań nie oznacza automatycznie
+uniwersalności. Nie ustanawia to nowego bytu ani schematu dopasowań.
+Szczegóły importu i zaakceptowanego wykluczania konfliktów: ADR-026.
+
+Wymaganie właściciela z 2026-11-02: lokalne dopasowania do motocykli mają
+być możliwe do przekazania do PrestaShop i Allegro. Dane wspólne katalogu
+powinny umożliwiać mapowanie do obu kanałów, bez uzależnienia od słownika
+jednej platformy. Szczegółowy model, liczności i pola wymagają propozycji
+przed wdrożeniem; zakres i ograniczenia mapowania opisuje ADR-023.
+
+## Przyrost importu 0.5
+
+Wdrożono zatwierdzone scenariusze ADR-026 w minimalnym zakresie z ADR-027.
+Pozycje Do poprawy i powiązania wierszy to techniczne dane procesu importu,
+nie nowe główne byty. Reguły Produktu/Producenta pozostają bez zmian.
+SKU obowiązkowe i unikalne, bez automatycznej aktualizacji istniejących
+Produktów. Bufor nie ustanawia właściciela cen ani modelu dopasowań.
+
+## Przyrost 0.6 — potwierdzony zakres danych
+
+Właściciel określił ceny z cenników jako sugerowane ceny sprzedaży. Wartość
+obejmuje kwotę dziesiętną, walutę źródłową i netto/brutto; pochodzenie pozostaje
+przy źródłowej cenie, poza encją Produktu i ceną Oferty. Nie ustalono kursów,
+marż i VAT. Uzupełnianie brakujących cen wymaga podglądu, nie nadpisuje danych.
+
+Właściciel polecił dodać opcjonalną stronę Producenta jako daną użytkownika,
+bez domyślnej domeny. Lokalne media zachowują pochodzenie i zaakceptowany
+wybór po dokładnym SKU. Nie zmienia to 16 głównych pojęć ani modelu dopasowań.
+Wielokrotny wybór dotyczy migawki Produktów, nie nowego bytu biznesowego.
+Decyzje techniczne i ograniczenia: ADR-030/031.
+
+
+## Dopasowania motocykli — zakres zaakceptowany 2026-11-03
+
+Właściciel zaakceptował ADR-033: Produkt ma opcjonalną listę zero–wiele
+wartości dopasowania (marka i model wymagane w wierszu, roczniki oraz
+wariant opcjonalne). Nie jest to nowy główny byt. Brak wpisów nie oznacza
+uniwersalności. Producent części pozostaje odrębny od marki motocykla.
+Walidacja przedziałów, duplikatów i częściowego wiersza należy do katalogu.
+Lista i Produkt zapisują się atomowo pod kontrolą wspólnej wersji.
+Kanały otrzymają wspólne strukturalne DTO, ale mapowania API i publikacja
+nie są wdrożone. Szczegóły: [ADR-033](docs/adr/ADR-033-dopasowania-motocykli-propozycja.md).
+
+
+## Potwierdzony przyrost Oferty — 0.12, 2026-11-05
+
+Właściciel zatwierdził ADR-035 dla importu ZIP: Oferta jako lokalny szkic
+wskazuje dokładnie jeden istniejący Produkt; Produkt może mieć wiele
+szkiców. Oferta posiada własny tytuł/opis i zachowaną prezentację z paczki,
+nie jest drugim katalogiem Produktów. Edycja wersjonowana nie nadpisuje
+Produktu. Usunięcie Produktu ze szkicami blokowane, usunięcie szkicu nie
+usuwa Produktu. Brak fikcyjnego konta/kanału. Wysyłka do szkiców Allegro
+i późniejsza publikacja osobno pozostają przyszłą integracją.
+
+## Aktualizacja 0.20 — samodzielny lokalny szkic paczki (ADR-048)
+
+Na polecenie właściciela paczka ofert nie tworzy kartotek. Lokalny szkic
+przygotowywanej prezentacji może istnieć bez lokalnego Produktu. Nie jest
+nowym katalogiem ani nowym głównym bytem; przechowuje treść oferty i SKU
+źródła do przyszłego dopasowania. Oba pola dawnego powiązania (ID i wersja)
+są jednocześnie obecne albo puste. Dawne powiązania nie są usuwane.
+Pełny model publikowanej Oferty i odczyt z Subiekta GT wymagają dalszego
+etapu integracji; sam brak lokalnego ID nie zakłada Produktu zastępczego.
+
+
+## Wdrożony przyrost 0.49 — katalog i obserwacje ofert
+
+Na polecenie właściciela (ADR-072) istniejący Produkt może być utworzony
+z danych własnej oferty Allegro. Powiązanie środowisko/konto/ID oferty jest
+osobną obserwacją kanału, wiele ofert może wskazywać jeden Produkt. Producent
+pozostaje istniejącym odrębnym rejestrem; nie utożsamiamy go z PodmiotemGPSR.
+Lokalne pola są własnością katalogu i nie są nadpisywane przez ponowne odczyty.
+Dostępność asortymentu jest ręczna, bez liczbowego magazynu. Zakończenie oferty
+nie zmienia Produktu ani innych kanałów. Wspólna edycja w sekcji Oferty dla
+Allegro/PrestaShop i powiązania Subiekta są następnymi etapami, nie wdrożeniem0.49.
+
+
+### Rozszerzenie Producenta — 0.88
+
+Na polecenie właściciela 01.12.2026 (ADR-111): opcjonalne kraj ISO alpha-2, e-mail, telefon, przygotowane małe logo i data zapisu UTC są atrybutami istniejącego Producenta. Wersja obejmuje cały profil. Nie powstaje nowy agregat ani relacja Producent=PodmiotGPSR. Brak danych dawnych rekordów nie jest zastępowany domysłem. Logo importowane z pliku, bez sieci; utrwalana tylko ograniczona kopia PNG.

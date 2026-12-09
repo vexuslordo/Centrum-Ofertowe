@@ -1,0 +1,11 @@
+# ADR-074 — ręczna oferta bez paczki i wspólna wysyłka lokalnych szkiców
+
+Zakres wynika z wymagania właściciela (ROADMAP: Allegro → Nowa oferta → Utwórz ręcznie) i polecenia kontynuowania roadmapy.
+
+Kolejny pionowy przyrost: formularz SKU, tytułu, opcjonalnego EAN i ceny, galerii adresów HTTPS i wizualnego opisu. Bez obowiązkowego Produktu. Lokalny szkic korzysta z istniejącego modelu samodzielnej Oferty i atomowego magazynu, nie tworzy katalogu równoległego ani fikcyjnego ZIP-a. Źródło brzmi Utworzono ręcznie. Cena jest robocza; waluta wymaga jawnego wskazania w przygotowaniu Allegro, jak dla paczki.
+
+Zapis lokalny zachowuje treść i układ, ma kopię i dotychczasową deduplikację. Otwarcie i anulowanie nie zapisują. Zapis i przygotowanie Allegro najpierw zapisuje lokalnie, potem otwiera istniejącą walidację/kategorię/parametry/GPSR/VAT. Utworzenie zdalnego szkicu wymaga odrębnego potwierdzenia. Szkice lokalne mają wspólne wejście do tej samej ścieżki, także po restarcie i dla paczek. Wynik nieznany nadal blokuje ponowne tworzenie. Brak publikacji sprzedaży.
+
+Porty i schemat SQLite 12 nie wymagają zmiany. Dane formularza mapowane przez przypadek użycia, walidacja przed lokalnym zapisem. Na dodatkowe polecenie właściciela dodano zdjęcia z dysku. Port magazynu kopiuje i normalizuje JPEG/PNG/WebP do danych użytkownika (zdjecia_ofert), identyfikuje sumą SHA256. Szkic przechowuje odwołanie vexlab-image, nigdy ścieżkę oryginału. Podgląd odczytuje kopię; API wysyła JPEG binarnie wyłącznie POST /sale/images na hoście upload Allegro (kontrakt uploadOfferImageUsingPOST potwierdza tryb binarny). Do treści oferty trafia dopiero URL Allegro. Jawne Dodaj zdjęcia zachowuje kopie także po anulowaniu treści; nie usuwać automatycznie plików mogących być użytych przez inne szkice. Limit 8 MiB/16 MP źródła, normalizacja do 1600px jak dotychczasowe media. Nie zgadywać kategorii ani danych producenta/GPSR. PrestaShop i Subiekt nadal kolejny etap; Oferty to wspólny obszar lokalnych treści.
+
+Weryfikacja: pusty formularz, anulowanie, tytuł/SKU/EAN/cena/URL, zachowanie kolejności i sekcji, ponowny zapis bez duplikatu, brak Produktów i żądań API przed potwierdzeniem, zapis i odczyt na nowej instancji, przekazanie właściwego wyboru do istniejącej wysyłki, oba motywy i DPI.

@@ -5,7 +5,7 @@
 - Jedna zmiana lub scenariusz na gałąź: `fix/...`, `feature/...`, `refactor/...`, `docs/...`.
 - Zmiany trafiają do pull requestu; status draft oznacza, że nie są jeszcze gotowe do scalenia.
 - Nie przepisujemy historii i nie usuwamy dawnych paczek przy porządkowaniu.
-- Źródła aplikacji i aktywacja CI wymagają rozstrzygnięcia [zadania #1](https://github.com/vexuslordo/Centrum-Ofertowe/issues/1). Do tej chwili nie scalaj migracji kodu ani workflow do `main`.
+- Publikację źródeł i aktywację CI właściciel zatwierdził 2026-12-09 w ramach [zadania #1](https://github.com/vexuslordo/Centrum-Ofertowe/issues/1). Kolejne zmiany kieruj przez PR.
 - Nowa paczka programu powstaje na polecenie właściciela. Build CI lub draft PR nie oznacza zgody na publikację.
 
 ## Zadania

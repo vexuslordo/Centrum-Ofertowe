@@ -22,17 +22,18 @@ Dotychczasowe [pobieranie przez gałąź archiwalną](https://github.com/vexuslo
 | [Etap porządkowania](https://github.com/vexuslordo/Centrum-Ofertowe/milestone/1) | Priorytety prac po audytach |
 | [Pull requests](https://github.com/vexuslordo/Centrum-Ofertowe/pulls) | Zmiany do przeglądu przed scaleniem |
 | [Releases](https://github.com/vexuslordo/Centrum-Ofertowe/releases) | Paczki programu i sumy kontrolne |
-| `main` | Dokumentacja projektu; źródła aplikacji nie zostały jeszcze włączone do tej gałęzi |
+| `main` | Źródła aplikacji, testy, skrypty i dokumentacja po migracji |
 | `pobieranie/vexlab-0.15` | Zachowana historia paczek ZIP i SHA256 |
 
 ## Rozwój i jakość
 
-[Zasady współpracy](CONTRIBUTING.md) opisują gałęzie, priorytety, testy i przegląd zmian. [Plan migracji źródeł](docs/PLAN_MIGRACJI_ZRODEL.md) określa następny krok: kod w Git i kontrole Windows/Linux.
+[Zasady współpracy](CONTRIBUTING.md) opisują gałęzie, priorytety, testy i przegląd zmian. [Plan migracji źródeł](docs/PLAN_MIGRACJI_ZRODEL.md) opisuje import źródeł i kontrole Windows/Linux.
 
-**CI aplikacji nie jest jeszcze aktywne na tej gałęzi.** Gotowy projekt workflow znajduje się w `.github/workflow-plans/ci.yml.example`; aktywacja wymaga zatwierdzenia źródeł w repozytorium. Dotychczasowe wyniki wydania 0.103.4: 2049 testów w środowisku Linux, jeden test Windows DPAPI pominięty, dodatkowo 40 testów świeżej paczki. To nie jest wynik GitHub Actions ani potwierdzenie testów natywnego Windows.
+Workflow aplikacji znajduje się w `.github/workflows/ci.yml`: Windows/Linux, audyt zależności oraz ręczne budowanie artefaktu bez publikacji. Uruchamia się dla pull requestów i na żądanie. Wyniki GitHub Actions należy ocenić osobno — samo istnienie pliku CI nie jest zaliczeniem testów Windows. Dotychczasowe wyniki wydania 0.103.4: 2049 testów w środowisku Linux, jeden test Windows DPAPI pominięty, dodatkowo 40 testów świeżej paczki. To nie jest wynik GitHub Actions ani potwierdzenie testów natywnego Windows.
 
 ## Dokumentacja
 
+- [Instrukcja aplikacji i historia zmian](docs/INSTRUKCJA_APLIKACJI.md)
 - [Mapa dokumentacji](docs/README.md)
 - [Historyczna treść README](docs/ARCHIWALNY_PLAN_PROJEKTU.md)
 - [Konstytucja architektury](ARCHITECTURE_CONSTITUTION.md)
