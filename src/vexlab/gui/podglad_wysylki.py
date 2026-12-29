@@ -75,6 +75,47 @@ def podglad_planow(d: "DialogNowychSzkicow") -> tuple[PozycjaPodgladuWysylki, ..
                 details.append("Znaleziono istniejącą ofertę Allegro; pozycja będzie pominięta.")
             if not ready and not details:
                 details.append("Pozycja nie jest gotowa w bieżącym zakresie.")
+            if p is not None:
+                images = set(p.oferta.zdjecia) | {
+                    e.adres for section in p.oferta.sekcje for e in section if e.typ == "obraz"
+                }
+                details.extend(
+                    (
+                        "\nDane przygotowanego planu:",
+                        "SKU / sygnatura: " + p.oferta.sku,
+                        "EAN: "
+                        + (
+                            "pominięty na życzenie"
+                            if p.ustawienia.pomin_ean
+                            else p.oferta.ean or "brak w paczce"
+                        ),
+                        "Kategoria Allegro: " + (p.produkt.kategoria if p.produkt else "do wyboru"),
+                        "Produkt katalogowy: "
+                        + (
+                            p.produkt.id
+                            if p.produkt and not p.ustawienia.nowy
+                            else "nowa definicja"
+                            if p.ustawienia.nowy
+                            else "do wyboru"
+                        ),
+                        f"Zdjęcia w planie: {len(images)}",
+                        "Walidacja bieżącego planu: "
+                        + (
+                            "sprawdź wymienione powyżej błędy"
+                            if p.bledy
+                            else "walidacja szkicu bez błędów"
+                        ),
+                        (
+                            "Tryb kontroli: komplet danych do publikacji"
+                            if p.ustawienia.gotowosc
+                            else "Tryb kontroli: szkic. Pełną kontrolę GPSR "
+                            "i parametrów publikacji "
+                            "włącz opcją Przygotuj komplet danych do publikacji."
+                        ),
+                        "Ostateczną weryfikację wykonuje Allegro. "
+                        "Gotowy szkic nie oznacza publikacji.",
+                    )
+                )
             r = d.rabaty.rabat_allegro(i) if p else None
             if (
                 r is not None
@@ -168,7 +209,7 @@ class PodgladWysylki(QDialog):
     def __init__(self, parent: QWidget, pozycje: tuple[PozycjaPodgladuWysylki, ...]) -> None:
         super().__init__(parent)
         self.pozycje = pozycje
-        self.setWindowTitle("Podgląd wysyłki • ceny, zakres i kanały")
+        self.setWindowTitle("Kontrola przed wysyłką • braki, dane i zakres")
         self.resize(1120, 660)
         layout = QVBoxLayout(self)
         summary = []
@@ -251,7 +292,8 @@ class PodgladWysylki(QDialog):
         self.szczegoly = QPlainTextEdit()
         self.szczegoly.setReadOnly(True)
         self.szczegoly.setAccessibleName("Pełne szczegóły pozycji podglądu wysyłki")
-        self.szczegoly.setMaximumHeight(110)
+        self.szczegoly.setMinimumHeight(155)
+        self.szczegoly.setMaximumHeight(220)
         layout.addWidget(self.szczegoly)
         self.tabela.currentCellChanged.connect(self._szczegoly)
         self.licznik = etykieta("")

@@ -108,3 +108,19 @@ def test_przycisk_otwiera_tylko_podglad_i_respektuje_sesje(qtbot, nowe_szkice_fi
     w.zmiana_sesji()
     w.pokaz_podglad_wysylki()
     assert len(opened) == 1 and not jobs
+
+
+def test_kontrola_pokazuje_dane_i_prawdziwe_bledy_planu(qtbot, nowe_szkice_fixture):
+    w, jobs = panel(qtbot, nowe_szkice_fixture)
+    w.przygotuj()
+    wykonaj(jobs)
+    p = w.plany[0]
+    w.plany = (replace(p, bledy=("Brak zdjęć", "Uzupełnij GPSR")),)
+    row = podglad_planow(w)[0]
+    assert not row.objeta
+    assert "Brak zdjęć" in row.uwagi and "Uzupełnij GPSR" in row.uwagi
+    assert "SKU / sygnatura: " + p.oferta.sku in row.uwagi
+    assert "EAN: " + p.oferta.ean in row.uwagi
+    assert "Kategoria Allegro: " + p.produkt.kategoria in row.uwagi
+    assert "walidacja szkicu bez błędów" not in row.uwagi
+    assert "POST" not in nowe_szkice_fixture[1].calls

@@ -140,7 +140,7 @@ def test_poprawka_parametru_wysyla_tylko_odrzucony_wiersz_i_zachowuje_reszte(
         "vexlab.gui.nowe_szkice_allegro.potwierdz_szkice",
         lambda *a, **k: QMessageBox.StandardButton.Yes,
     )
-    w.tworz()
+    w.ponow_poprawione()
     wykonaj(jobs)
     assert w.wyniki[0].stan == "Utworzono szkic"
     assert w.wyniki[1:] == zachowane
@@ -170,3 +170,58 @@ def test_ochrona_utworzonej_oferty_przed_edycja_paczki(qtbot, nowe_szkice_fixtur
 def test_pelna_wskazowka_konfliktu_numeru_katalogowego_bez_zmiany_sku():
     text = wskazowka_wyniku("Odrzucono", BLAD)
     assert "CAT-1" in text and "ręczne" in text and "SKU pozostaje" in text
+
+
+def test_ponowienie_wybiera_tylko_poprawione_bez_udanych_i_niepewnych(
+    qtbot, nowe_szkice_fixture, monkeypatch
+):
+    o = nowe_szkice_fixture[4]
+    w, jobs = panel(qtbot, nowe_szkice_fixture, tuple(replace(o, sku=str(i)) for i in range(4)))
+    w.przygotuj()
+    wykonaj(jobs)
+    w.wyniki = (
+        WynikTworzenia("0", "Gotowa do utworzenia", "Poprawiono"),
+        WynikTworzenia("1", "Utworzono szkic", "", "12345678"),
+        WynikTworzenia("2", "Wynik nieznany", "Timeout"),
+        WynikTworzenia("3", "Gotowa do utworzenia", "Nowa pozycja"),
+    )
+    w._odrzucenia = {i: WynikTworzenia(str(i), "Odrzucono", "Błąd") for i in range(3)}
+    selected = []
+    monkeypatch.setattr(w, "tworz", lambda: selected.append(w.wybrane()))
+    w.ponow_poprawione()
+    assert selected == [(0,)]
+    w._wynik_na_zywo(0, WynikTworzenia("0", "Utworzono szkic", "", "87654321"))
+    assert w.tabela.item(0, 5).text() == "87654321" and not w._mozna_wyslac(0)
+    w.ponow_poprawione()
+    assert selected == [(0,)] and "Najpierw popraw" in w.info.text()
+
+
+def test_ukryte_poprawione_nie_zmieniaja_ponowienia_w_wysylke_innych(
+    qtbot, nowe_szkice_fixture, monkeypatch
+):
+    o = nowe_szkice_fixture[4]
+    w, jobs = panel(qtbot, nowe_szkice_fixture, (o, replace(o, sku="NOWY")))
+    w.przygotuj()
+    wykonaj(jobs)
+    w._odrzucenia = {0: WynikTworzenia(o.sku, "Odrzucono", "Poprzedni błąd")}
+    w.filtr_prezentacji = lambda i: i == 1
+    w._filtruj()
+    calls = []
+    monkeypatch.setattr(w, "tworz", lambda: calls.append(w.wybrane()))
+    w.ponow_poprawione()
+    assert not calls and "Wyłącz filtry" in w.info.text()
+    assert "POST" not in nowe_szkice_fixture[1].calls
+
+
+def test_awaria_zadania_nie_odblokowuje_rozpoczetej_pozycji(qtbot, nowe_szkice_fixture):
+    w, jobs = panel(qtbot, nowe_szkice_fixture)
+    w.przygotuj()
+    wykonaj(jobs)
+    w.wyslij(False)
+    w._rozpoczeto_na_zywo(0)
+    jobs[-1][2]("TECHNICZNY", "Przerwane zadanie")
+    assert w.wyniki[0].stan == "Wymaga sprawdzenia"
+    assert not w._mozna_wyslac(0) and not w.trwa
+    assert w._wysylany_indeks is None
+    assert w.tabela.item(0, 4).text() == "Wymaga sprawdzenia"
+    assert "POST" not in nowe_szkice_fixture[1].calls

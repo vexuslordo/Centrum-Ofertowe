@@ -287,11 +287,21 @@ class KonfiguratorPaczki(QWidget):
         self.wynik = napis("", "opisKonfiguratora")
         validation.addWidget(self.wynik)
         self._akcja(validation, "sprawdz", "Sprawdź paczkę przed wysyłką")
-        self._akcja(validation, "podglad", "Pokaż plan wysyłki…")
+        self._akcja(validation, "podglad", "Kontrola danych i braków przed wysyłką…")
         self._akcja(validation, "wyslij", "Wyślij szkice — potwierdź…").setObjectName(
             "primaryKonfiguratora"
         )
         self._akcja(validation, "wyniki", "Sprawdź wyniki wcześniejszych żądań")
+        retries = QHBoxLayout()
+        for key, text in (
+            ("popraw_bledne", "Popraw błędne…"),
+            ("ponow_poprawione", "Ponów poprawione…"),
+        ):
+            button = QPushButton(text)
+            button.clicked.connect(lambda _checked=False, key=key: self.wykonaj(key))
+            retries.addWidget(button)
+            self.aktywne[key] = button
+        validation.addLayout(retries)
         results = self._karta(
             6,
             "Podsumowanie produktów",
@@ -388,6 +398,8 @@ class KonfiguratorPaczki(QWidget):
             "podglad": d.podglad_wysylki_przycisk.click,
             "wyslij": d.utworz_przycisk.click,
             "wyniki": d.wynik_przycisk.click,
+            "popraw_bledne": d.popraw_bledne,
+            "ponow_poprawione": d.ponow_poprawione,
         }
         if key == "wyslij" and (
             not d.utworz_przycisk.isEnabled() or not any(d._mozna_wyslac(i) for i in self.wiersze())
@@ -693,12 +705,23 @@ class KonfiguratorPaczki(QWidget):
             ):
                 self.aktywne[key].setEnabled(editable and bool(rows) and action_target.isEnabled())
             self.aktywne["wyniki"].setEnabled(editable and d.wynik_przycisk.isEnabled())
+            self.aktywne["popraw_bledne"].setEnabled(
+                editable
+                and any(
+                    w.stan in {"Odrzucono", "Do poprawy"} and d._edytowalny(i)
+                    for i, w in enumerate(d.wyniki)
+                )
+            )
+            self.aktywne["ponow_poprawione"].setEnabled(
+                editable and any(d._mozna_wyslac(i) for i in d._odrzucenia)
+            )
             summary_id = (
                 id(d.oferty),
                 id(d.plany),
                 id(d.wyniki),
                 rows,
                 d.trwa,
+                d._wysylany_indeks,
                 frozenset(d._zmienione),
                 tuple(d._ustawienia(i) for i in rows),
             )
@@ -709,7 +732,9 @@ class KonfiguratorPaczki(QWidget):
                     plan = d.plany[i] if i < len(d.plany) else None
                     result = d.wyniki[i] if i < len(d.wyniki) else None
                     state = (
-                        result.stan + ": " + result.komunikat
+                        "W trakcie — czekamy na odpowiedź Allegro"
+                        if d.trwa and d._wysylany_indeks == i
+                        else result.stan + ": " + result.komunikat
                         if result
                         else " • ".join(plan.bledy)
                         if plan and plan.bledy

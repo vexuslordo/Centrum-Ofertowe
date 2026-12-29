@@ -144,6 +144,8 @@ def podsumuj_wysylke(wyniki: tuple[WynikTworzenia, ...]) -> str:
 
 
 class DialogNowychSzkicow(QDialog):
+    wynik_pozycji = Signal(int, object)
+    rozpoczeto_pozycje = Signal(int)
     postep = Signal(int, str)
     postep_odczytu = Signal(int, int, str)
     postep_etapu = Signal(str, int, int)
@@ -184,6 +186,7 @@ class DialogNowychSzkicow(QDialog):
         self.plany: tuple[PlanNowegoSzkicu, ...] = ()
         self.filtr_prezentacji: Callable[[int], bool] | None = None
         self.status_delegowany = False
+        self._wysylany_indeks: int | None = None
         self.wyniki: tuple[WynikTworzenia, ...] = ()
         self._ostatnie_plany: tuple[PlanNowegoSzkicu, ...] = ()
         self.metadane_edycji = MetadaneEdycjiSzkicow()
@@ -533,7 +536,7 @@ class DialogNowychSzkicow(QDialog):
         self.pracuj_w_programie.clicked.connect(self.w_tle_zadane.emit)
         bottom.addWidget(self.pracuj_w_programie)
         bottom.addWidget(self.anuluj)
-        self.podglad_wysylki_przycisk = QPushButton("Podgląd wysyłki…")
+        self.podglad_wysylki_przycisk = QPushButton("Kontrola przed wysyłką…")
         self.podglad_wysylki_przycisk.clicked.connect(self.pokaz_podglad_wysylki)
         self.przyciski += (self.podglad_wysylki_przycisk,)
         bottom.addWidget(self.podglad_wysylki_przycisk)
@@ -577,6 +580,14 @@ class DialogNowychSzkicow(QDialog):
         self.postep_odczytu.connect(self._postep_odczytu)
         self.postep_etapu.connect(self._postep_etapu)
         self.plan_zmieniony.connect(self._plan_po_doborze)
+        self.popraw_bledne_akcja = self.menu_dzialan.addAction(
+            "Popraw błędne pozycje…", self.popraw_bledne
+        )
+        self.ponow_poprawione_akcja = self.menu_dzialan.addAction(
+            "Ponów poprawione pozycje…", self.ponow_poprawione
+        )
+        self.wynik_pozycji.connect(self._wynik_na_zywo)
+        self.rozpoczeto_pozycje.connect(self._rozpoczeto_na_zywo)
         self.menu_dzialan.addAction(
             "Przywróć automatyczny dobór zaznaczonych", self._przywroc_dobor
         )
@@ -1657,6 +1668,7 @@ class DialogNowychSzkicow(QDialog):
             self.info.setText(wyjasnienie)
         self.pasek.setRange(0, max(1, razem))
         self.pasek.setValue(max(0, min(zakonczone, razem)))
+        self.pasek.setFormat(f"{etap} • {zakonczone}/{razem} • %p%")
         self.wybor_zmieniony.emit()
 
     def _postep(self, numer: int, sku: str) -> None:
@@ -1787,6 +1799,7 @@ class DialogNowychSzkicow(QDialog):
             if not self.stop.is_set():
                 self.pasek.setValue(self.pasek.maximum())
             self.trwa = False
+            self._wysylany_indeks = None
             self.pasek.hide()
             sukces(wynik)
             self._przyciski()
@@ -1799,7 +1812,20 @@ class DialogNowychSzkicow(QDialog):
 
         def blad(kod: str, opis: str) -> None:
             self._blad_operacji = opis
+            if self._wysylany_indeks is not None:
+                i = self._wysylany_indeks
+                previous = self.wyniki[i] if i < len(self.wyniki) else None
+                self._wynik_na_zywo(
+                    i,
+                    WynikTworzenia(
+                        self.oferty[i].sku,
+                        "Wymaga sprawdzenia",
+                        "Przerwano obsługę pozycji. Sprawdź wynik przed ponowieniem. " + opis,
+                        previous.ident if previous else "",
+                    ),
+                )
             self.trwa = False
+            self._wysylany_indeks = None
             self.pasek.hide()
             self.info.setText(opis if len(opis) <= 180 else opis[:180] + "… Pełny powód powyżej.")
             self.info.setToolTip(opis)
@@ -1953,42 +1979,123 @@ class DialogNowychSzkicow(QDialog):
 
     def _pokaz_wyniki(self) -> None:
         for i, w in enumerate(self.wyniki):
-            item = self._komorka(i, 4)
-            item.setData(Qt.ItemDataRole.AccessibleTextRole, w.stan)
-            if w.stan == "Gotowa do utworzenia" and not self.status_delegowany:
-                item.setText("")
-                znak = QWidget()
-                status_layout = QHBoxLayout(znak)
-                status_layout.setContentsMargins(4, 0, 4, 0)
-                status_layout.setSpacing(5)
-                symbol = QLabel()
-                symbol.setPixmap(ikona("aktywne", "#55B294").pixmap(20, 20))
-                status_layout.addWidget(symbol)
-                label = etykieta(self._opis_gotowosci())
-                label.setObjectName("opisGotowosci")
-                status_layout.addWidget(label, 1)
-                znak.setAccessibleName(self._opis_gotowosci().replace("\n", " — "))
-                znak.setToolTip("Gotowa do utworzenia szkicu. " + w.komunikat)
-                self.tabela.setCellWidget(i, 4, znak)
-            else:
-                poprzedni = self.tabela.cellWidget(i, 4)
-                if poprzedni is not None:
-                    poprzedni.hide()
-                self.tabela.removeCellWidget(i, 4)
-                item.setText(
-                    "Utworzono\nSprawdź ustawienia"
-                    if w.stan == USTAWIENIA_DO_SPRAWDZENIA
-                    else w.stan
-                )
-            pomoc = pomoc_wysylki(w)
-            self._komorka(i, 4).setToolTip(w.komunikat + "\n\nCo zrobić:\n" + pomoc.kroki)
-            self._komorka(i, 5).setText(w.ident)
+            self._pokaz_wynik(i, w)
         for i, w in enumerate(self.wyniki):
             if w.stan == "Odrzucono" or (w.stan == "Do poprawy" and i not in self._odrzucenia):
                 self._odrzucenia[i] = w
         self.szczegoly_przycisk.setEnabled(bool(self.wyniki))
         self._filtruj()
         self._odswiez_pomoc()
+
+    def _pokaz_wynik(self, i: int, w: WynikTworzenia) -> None:
+        item = self._komorka(i, 4)
+        item.setData(Qt.ItemDataRole.AccessibleTextRole, w.stan)
+        if w.stan == "Gotowa do utworzenia" and not self.status_delegowany:
+            item.setText("")
+            znak = QWidget()
+            status_layout = QHBoxLayout(znak)
+            status_layout.setContentsMargins(4, 0, 4, 0)
+            status_layout.setSpacing(5)
+            symbol = QLabel()
+            symbol.setPixmap(ikona("aktywne", "#55B294").pixmap(20, 20))
+            status_layout.addWidget(symbol)
+            label = etykieta(self._opis_gotowosci())
+            label.setObjectName("opisGotowosci")
+            status_layout.addWidget(label, 1)
+            znak.setAccessibleName(self._opis_gotowosci().replace("\n", " — "))
+            znak.setToolTip("Gotowa do utworzenia szkicu. " + w.komunikat)
+            self.tabela.setCellWidget(i, 4, znak)
+        else:
+            poprzedni = self.tabela.cellWidget(i, 4)
+            if poprzedni is not None:
+                poprzedni.hide()
+            self.tabela.removeCellWidget(i, 4)
+            item.setText(
+                "Utworzono\nSprawdź ustawienia" if w.stan == USTAWIENIA_DO_SPRAWDZENIA else w.stan
+            )
+        pomoc = pomoc_wysylki(w)
+        self._komorka(i, 4).setToolTip(w.komunikat + "\n\nCo zrobić:\n" + pomoc.kroki)
+        self._komorka(i, 5).setText(w.ident)
+
+    def _wynik_na_zywo(self, i: int, value: object) -> None:
+        if not 0 <= i < len(self.oferty):
+            return
+        w = cast(WynikTworzenia, value)
+        if w.sku != self.oferty[i].sku:
+            return
+        if self._wysylany_indeks == i:
+            self._wysylany_indeks = None
+        results = list(self.wyniki)
+        while len(results) <= i:
+            results.append(WynikTworzenia(self.oferty[len(results)].sku, "Nie sprawdzono", ""))
+        results[i] = w
+        self.wyniki = tuple(results)
+        if w.stan in {"Odrzucono", "Do poprawy", "Wstrzymano"}:
+            self._odrzucenia[i] = w
+        self._pokaz_wynik(i, w)
+        self.podsumowanie.setText(podsumuj_wysylke(self.wyniki))
+        self.podsumowanie.show()
+        self.wybor_zmieniony.emit()
+
+    def _rozpoczeto_na_zywo(self, i: int) -> None:
+        if 0 <= i < len(self.oferty):
+            self._wysylany_indeks = i
+            old = self.tabela.cellWidget(i, 4)
+            if old is not None:
+                old.hide()
+            self.tabela.removeCellWidget(i, 4)
+            self._komorka(i, 4).setText("W trakcie")
+            self._komorka(i, 4).setData(Qt.ItemDataRole.AccessibleTextRole, "W trakcie")
+            self._komorka(i, 4).setToolTip("Czekamy na odpowiedź Allegro dla tej pozycji.")
+            self.wybor_zmieniony.emit()
+
+    def _wybierz_do_naprawy(self, rows: tuple[int, ...]) -> bool:
+        self.filtr.setCurrentIndex(0)
+        self.tabela.clearSelection()
+        for row in rows:
+            self.tabela.selectionModel().select(
+                self.tabela.model().index(row, 0),
+                QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows,
+            )
+        if self.wybrane() != rows:
+            self.tabela.clearSelection()
+            self.info.setText("Wyłącz filtry ukrywające poprawiane pozycje i spróbuj ponownie.")
+            return False
+        return True
+
+    def popraw_bledne(self) -> None:
+        if self.trwa or self.nieaktualny:
+            return
+        rows = tuple(
+            i
+            for i, w in enumerate(self.wyniki)
+            if w.stan in {"Odrzucono", "Do poprawy"} and self._edytowalny(i)
+        )
+        if not rows:
+            self.info.setText(
+                "Brak błędnych pozycji do poprawienia. Niepewne wyniki sprawdź osobno."
+            )
+            return
+        if self._wybierz_do_naprawy(rows):
+            self.popraw_wybrane()
+
+    def ponow_poprawione(self) -> None:
+        if self.trwa or self.nieaktualny:
+            return
+        if self.kanaly and self.kanaly.presta.isChecked():
+            self.info.setText(
+                "Ponów poprawione dotyczy Allegro. Wybierz wyłącznie Allegro jako kanał wysyłki."
+            )
+            return
+        rows = tuple(i for i in sorted(self._odrzucenia) if self._mozna_wyslac(i))
+        if not rows:
+            self.info.setText(
+                "Najpierw popraw błędne pozycje i kliknij Sprawdź paczkę. "
+                "Udane i niepewne wyniki nie są ponawiane."
+            )
+            return
+        if self._wybierz_do_naprawy(rows):
+            self.tworz()
 
     def wybierz_produkt(self) -> None:
         i = self.tabela.currentRow()
@@ -2809,6 +2916,8 @@ class DialogNowychSzkicow(QDialog):
                     self.katalog_zmieniony.emit,
                     self.postep_etapu.emit,
                     self.plan_zmieniony.emit,
+                    self.wynik_pozycji.emit,
+                    self.rozpoczeto_pozycje.emit,
                 ),
             )
             return wynik + tuple(

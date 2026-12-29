@@ -1,6 +1,7 @@
 """Rozszerzenie istniejącej tabeli paczki. Żadne akcje ani ich zakres nie są zastępowane."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl
@@ -351,12 +352,20 @@ class CentrumNowychOfert(QObject):
             d.plany[i] if match and d and i < len(d.plany) and d.plany[i].oferta == offer else None
         )
         result = d.wyniki[i] if match and d and i < len(d.wyniki) else None
-        return oznacz_oferte(
+        state = oznacz_oferte(
             offer,
             plan,
             result,
             mozna_utworzyc=bool(match and d and d._mozna_wyslac(i)),
-            trwa=bool(match and d and d.trwa),
+            trwa=bool(
+                match
+                and d
+                and d.trwa
+                and (
+                    d.etap_postepu not in {"Wysyłka szkiców Allegro", "Przelicznik cen"}
+                    or d._wysylany_indeks == i
+                )
+            ),
             producent=d.producent_lokalny.currentText() if match and d else "",
             producent_wymagany=bool(
                 match
@@ -368,6 +377,9 @@ class CentrumNowychOfert(QObject):
             blad_operacji=d._blad_operacji if match and d else "",
             zmieniona=bool(d and len(d.oferty) == len(self.oferty_widoku) and not match),
         )
+        if match and d and d.trwa and d._wysylany_indeks == i:
+            return replace(state, status="W trakcie", ton="niebieski", gotowa=False)
+        return state
 
     def odznaka_wiersza(self, row: int) -> tuple[str, str]:
         dialog, _ = self._kontekst()

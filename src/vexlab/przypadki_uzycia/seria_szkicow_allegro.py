@@ -75,6 +75,9 @@ class ObserwatorSeriiSzkicow:
 
     plan_zmieniony: Callable[[int, PlanNowegoSzkicu], None] | None = None
 
+    wynik_pozycji: Callable[[int, WynikTworzenia], None] | None = None
+    rozpoczeto_pozycje: Callable[[int], None] | None = None
+
     def etap(self, nazwa: str, zakonczone: int, razem: int) -> None:
         if self.postep_etapu is not None:
             self.postep_etapu(nazwa, zakonczone, razem)
@@ -203,10 +206,13 @@ class WyslijSerieSzkicow:
         wynik = []
         aktualne_plany = list(z.plany)
         etap = "Sprawdzanie wyników" if z.sprawdzenie else "Wysyłka szkiców Allegro"
+        razem = sum(i in z.indeksy for i in range(len(z.plany)))
+        zakonczone = 0
+        if not o.stop():
+            o.etap(etap, 0, razem)
         for i, p in enumerate(z.plany):
-            if not o.stop():
-                o.etap(etap, i, len(z.plany))
-            o.postep(i + 1, p.oferta.sku)
+            if i in z.indeksy:
+                o.postep(i + 1, p.oferta.sku)
             if i not in z.indeksy:
                 wynik.append(
                     z.poprzednie[i]
@@ -237,16 +243,27 @@ class WyslijSerieSzkicow:
                 wynik.append(WynikTworzenia(p.oferta.sku, "Do poprawy", error))
             else:
                 try:
+                    if o.rozpoczeto_pozycje is not None:
+                        o.rozpoczeto_pozycje(i)
                     wynik.append(self._oferta(z, p, o, aktualne_plany, i))
                     # Niepewny wynik dotyczy tego SKU. Jego rejestr i blokada pozostają.
                 except BladAllegro as exc:
                     wynik.append(self._blad(z, aktualne_plany[i], exc))
                     if zatrzymuje_serie(exc):
                         powod = f"Problem wspólny podczas oferty {p.oferta.sku}: {exc}"
-        if not o.stop():
-            o.etap(etap, len(wynik), len(z.plany))
+            if i in z.indeksy:
+                zakonczone += 1
+                if o.wynik_pozycji is not None:
+                    o.wynik_pozycji(i, wynik[-1])
+                if not o.stop():
+                    o.etap(etap, zakonczone, razem)
+        przed_przelicznikami = tuple(wynik)
         if not z.sprawdzenie:
             self._przeliczniki(replace(z, plany=tuple(aktualne_plany)), o, wynik, powod)
+        if o.wynik_pozycji is not None:
+            for i in z.indeksy:
+                if 0 <= i < len(wynik) and wynik[i] != przed_przelicznikami[i]:
+                    o.wynik_pozycji(i, wynik[i])
         return tuple(wynik)
 
     def _przeliczniki(

@@ -50,3 +50,7 @@ Od wersji 0.103.11: w konfiguratorze (Produkty Allegro) lub Więcej działań wy
 ## Od 0.103.14: różne kategorie w paczce
 
 Włączony automat dobiera kategorię Allegro osobno dla każdego produktu przy przygotowaniu, także po wcześniejszym wspólnym przypisaniu. „Dobierz kategorie przez Allegro…” pozwala wcześniej przejrzeć i zatwierdzić propozycje. Mieszana paczka jest konfigurowana bez rozdzielania ZIP; parametry uzupełnia się przez wybór grupy kategorii. [Instrukcja](docs/KATEGORIE_PACZKI_ALLEGRO.md).
+
+## Roboczo: kontrola i obsługa wysyłki Allegro
+
+Kontrola danych przed wysyłką, wyniki pozycji na żywo oraz akcje Popraw błędne / Ponów poprawione. Zmiany lokalne po paczce 0.103.14; nie są jeszcze osobnym wydaniem. [Opis](docs/USPRAWNIENIA_WYSYLKI_ROBOCZE.md).

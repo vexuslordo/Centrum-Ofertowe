@@ -981,3 +981,5 @@ Uzupełnienie napraw 2026-12-08: w logu końca procesu potwierdzono wcześniejsz
 0.103.13 (2026-12-11): „poproszę paczkę” zatwierdza jedno wydanie doboru kategorii Allegro per produkt i grupowania parametrów mieszanej paczki. Bez automatycznych wydań po dalszych edycjach. docs/POPRAWKA_0_103_13.md.
 
 0.103.14: polecenie „paczka” oraz rozszerzenie doboru na całość przygotowania nowych ofert zatwierdza jedno wydanie. Automat wybiera kategorię osobno dla każdego produktu również po wcześniejszym wspólnym przypisaniu; konfigurator i tryb zaawansowany korzystają z tej samej ścieżki. Jawnie wybrany produkt katalogowy pozostaje zachowany. Unikalny poprawny EAN dopasowuje istniejący katalog także przy ręcznej kategorii. Bez automatycznych wydań po kolejnych edycjach. docs/POPRAWKA_0_103_14.md.
+
+Na polecenie „Wszystkie 3” wdrożono roboczo kontrolę danych/braków przed wysyłką, wyniki pozycji na żywo i bezpieczne ponawianie poprawionych pozycji Allegro. Zachować istniejące potwierdzenia, rejestr oraz blokady udanych/niepewnych wyników. Historia wskazań do ponowienia sesyjna. docs/USPRAWNIENIA_WYSYLKI_ROBOCZE.md. Bez nowej paczki do osobnego polecenia.

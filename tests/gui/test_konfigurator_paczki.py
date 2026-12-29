@@ -277,3 +277,25 @@ def test_lista_pokazuje_dane_jak_tryb_zaawansowany(osadzone):
     w.odswiez()
     assert w.lista.item(0, 3).text() == "17"
     assert w.lista.cellWidget(0, 5) is not None
+
+
+def test_wynik_wysylki_widoczny_w_konfiguratorze_przed_koncem_serii(osadzone):
+    page, d, _, jobs, _ = osadzone
+    w, _ = wizard(osadzone)
+    sprawdz(d, jobs)
+    w.przejdz(6)
+    d.trwa = True
+    d.etap_postepu = "Wysyłka szkiców Allegro"
+    before = d.wyniki[0]
+    d._rozpoczeto_na_zywo(0)
+    w.odswiez()
+    assert d.wyniki[0] == before  # Stan przejściowy nie zmienia rejestru/wyniku.
+    assert page.centrum.odznaka_wiersza(0)[0] == "W trakcie"
+    assert "W trakcie" in w.tabela.item(0, 2).text()
+    result = WynikTworzenia(d.oferty[0].sku, "Utworzono szkic", "Zapis potwierdzony", "12345678")
+    d._wynik_na_zywo(0, result)
+    w.odswiez()
+    assert page.centrum.odznaka_wiersza(0)[0] == "Wysłane"
+    assert "Zapis potwierdzony" in w.tabela.item(0, 2).text()
+    assert not w.aktywne["ponow_poprawione"].isEnabled()
+    d.trwa = False

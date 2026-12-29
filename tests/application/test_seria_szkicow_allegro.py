@@ -151,3 +151,40 @@ def test_seria_pokazuje_istniejacy_szkic_bez_oznaczania_zgodnosci_danych(seria_s
     assert all("tytuł" in w.komunikat for w in results)
     WyslijSerieSzkicow(service, None, None).wykonaj(request, observer)
     assert api.calls.count("POST") == 3
+
+
+def test_wynik_pozycji_jest_dostepny_przed_nastepnym_post(seria_szkicow_fixture):
+    service, api, _, request, observer = seria_szkicow_fixture
+    events = []
+    original = api.utworz_szkic
+
+    def post(s, data):
+        if data["external"]["id"] == "DRUGI":
+            assert events[0][0] == 0 and events[0][1].ident
+            assert events[0][1].stan == "Utworzono szkic"
+        return original(s, data)
+
+    api.utworz_szkic = post
+    starts = []
+    observer = replace(
+        observer, wynik_pozycji=lambda i, w: events.append((i, w)), rozpoczeto_pozycje=starts.append
+    )
+    results = WyslijSerieSzkicow(service, None, None).wykonaj(request, observer)
+    assert events == list(enumerate(results))
+    assert starts == [0, 1, 2]
+
+
+def test_postep_i_wyniki_dotycza_tylko_wybranego_zakresu(seria_szkicow_fixture):
+    service, api, _, request, observer = seria_szkicow_fixture
+    events, progress, starts = [], [], []
+    observer = replace(
+        observer,
+        wynik_pozycji=lambda i, w: events.append((i, w)),
+        postep_etapu=lambda *a: progress.append(a),
+        rozpoczeto_pozycje=starts.append,
+    )
+    request = replace(request, indeksy=(1,), do_utworzenia=frozenset({1}))
+    results = WyslijSerieSzkicow(service, None, None).wykonaj(request, observer)
+    assert starts == [1] and [i for i, _ in events] == [1]
+    assert progress == [("Wysyłka szkiców Allegro", 0, 1), ("Wysyłka szkiców Allegro", 1, 1)]
+    assert api.calls.count("POST") == 1 and results[0].stan == "Pominięto"
