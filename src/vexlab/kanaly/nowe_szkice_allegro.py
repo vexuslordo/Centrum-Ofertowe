@@ -52,7 +52,10 @@ class NoweSzkiceAPI(ZapisSzkicuAPI):
         self._reguly: tuple[tuple[str, str, str], float, tuple[RegulaKursowa, ...]] | None = None
         self._vat: dict[tuple[str, str, str, str], tuple[float, VATKategorii]] = {}
         self._slowniki: tuple[tuple[str, str, str], float, SlownikiSprzedazy] | None = None
-        self._kategorie: dict[tuple[str, str, str], tuple[float, ProduktSzkicu]] = {}
+        self._kategorie: dict[tuple[str, str, str, str], tuple[float, ProduktSzkicu]] = {}
+        self._propozycje_kategorii: dict[
+            tuple[str, str, str, str], tuple[float, tuple[KategoriaSzkicu, ...]]
+        ] = {}
 
     def operacja_w_toku(self, s: SesjaAllegro, ident: str, operacja: str) -> bool:
         if not re.fullmatch(r"[A-Za-z0-9-]{1,100}", operacja):
@@ -313,6 +316,10 @@ class NoweSzkiceAPI(ZapisSzkicuAPI):
     def kategorie(self, s: SesjaAllegro, fraza: str) -> tuple[KategoriaSzkicu, ...]:
         if not fraza.strip() or len(fraza) > 1024:
             raise BladAllegro("KATEGORIA", "Podaj nazwę produktu lub kategorii.")
+        key = (s.srodowisko.value, s.konto.id, sha256(s.token.encode()).hexdigest(), fraza)
+        cached = self._propozycje_kategorii.get(key)
+        if cached and time.monotonic() - cached[0] < 60:
+            return cached[1]
         d = self._get(
             s.srodowisko, s.token, "/sale/matching-categories?" + urlencode({"name": fraza})
         )
@@ -333,17 +340,23 @@ class NoweSzkiceAPI(ZapisSzkicuAPI):
                     names.insert(0, tekst(parent, "name"))
                     parent = parent.get("parent")
                 wynik.append(KategoriaSzkicu(ident, " / ".join(names)))
-            return tuple(wynik)
+            result = tuple(wynik)
+            if len(self._propozycje_kategorii) >= 256:
+                self._propozycje_kategorii.pop(next(iter(self._propozycje_kategorii)))
+            self._propozycje_kategorii[key] = (time.monotonic(), result)
+            return result
         except (KeyError, ValueError, TypeError, AttributeError):
             raise BladAllegro("ODPOWIEDZ", "Niepoprawna lista kategorii Allegro.") from None
 
     def nowy_produkt(self, s: SesjaAllegro, kategoria: str, odswiez: bool = False) -> ProduktSzkicu:
         if not re.fullmatch(r"[0-9]{1,100}", kategoria):
             raise BladAllegro("KATEGORIA", "Wybierz kategorię nowego produktu Allegro.")
-        key = (s.srodowisko.value, s.konto.id, kategoria)
+        key = (s.srodowisko.value, s.konto.id, sha256(s.token.encode()).hexdigest(), kategoria)
         cached = self._kategorie.get(key)
-        if not odswiez and cached and time.monotonic() - cached[0] < 30:
+        if not odswiez and cached and time.monotonic() - cached[0] < 120:
             return cached[1]
+        if odswiez:
+            self._kategorie.pop(key, None)
         d = self._get(s.srodowisko, s.token, "/sale/categories/" + kategoria)
         try:
             if tekst(d, "id") != kategoria or d.get("leaf") is not True:
@@ -357,7 +370,7 @@ class NoweSzkiceAPI(ZapisSzkicuAPI):
                 )
             meta = self._get(s.srodowisko, s.token, "/sale/categories/" + kategoria + "/parameters")
             result = ProduktSzkicu("", tekst(d, "name"), kategoria, self._parametry_kategorii(meta))
-            if len(self._kategorie) >= 32:
+            if len(self._kategorie) >= 128:
                 self._kategorie.pop(next(iter(self._kategorie)))
             self._kategorie[key] = (time.monotonic(), result)
             return result

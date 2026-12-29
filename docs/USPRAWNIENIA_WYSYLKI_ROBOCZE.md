@@ -23,3 +23,14 @@ Brak migracji i zależności. Historia wskazań do ponowienia jest sesyjna, nie 
 - 46 testów GUI konfiguratora, responsywności, motywów, podglądu i obsługi wyników przeszło. Dodatkowy test pokazuje W trakcie → Wysłane przed końcem serii.
 - Końcowe 45 testów podglądu, poprawiania, nowych szkiców i walidacji przeszło po ostatnich osłonach. Obejmuje ukryty zakres oraz awarię zadania podczas obsługi pozycji. Zakończony zapis pozostaje zablokowany przed ponowieniem.
 - Diagnostyka techniczna poprawna. Natywnego Windows i prawdziwej wysyłki do konta Allegro nie sprawdzano.
+
+## Kolejna iteracja — odczyty i przejście do poprawki
+
+Na polecenie „rób dalej” po etapach wznowienia i kontroli zdjęć:
+
+- Podpowiedzi kategorii w RAM do60s, maksymalnie256 pozycji. Klucz: konto, środowisko, odcisk sesji oraz dokładny tytuł; różne tytuły nie są łączone w jedną kategorię.
+- Metadane kategorii/parametrów do120s, maksymalnie128 pozycji, również izolowane według sesji. Zapis nadal wymusza świeżą walidację. Nieudane wymuszone odświeżenie usuwa poprzedni wpis, a błędy odczytu nie są cache'owane. Brak zapisu tokenów w cache.
+- Jednoznaczny problem prowadzi przyciskiem pomocy do parametrów, GPSR, dostawy, warunków, VAT, kategorii albo danych oferty. Parametr wymieniony w komunikacie oraz wskazane pola GPSR/dostawy otrzymują fokus. Wartości nie są zmieniane automatycznie.
+- Kilka problemów, nieprecyzyjny komunikat lub zaznaczenie wielu ofert zachowują pełny wybór poprawki. Bezpośrednie działanie dotyczy jednej pozycji i respektuje blokady wyniku niepewnego/utworzonego.
+
+1391 testów poza GUI przeszło (jeden DPAPI pominięty na Linuxie), testy izolacji/TTL/cache błędów i końcowej walidacji oraz testy pomocy i edycji zbiorczej. Natywnego Windows i prawdziwej wysyłki do konta Allegro nie sprawdzano. Bez nowych zależności, migracji i nowej paczki.

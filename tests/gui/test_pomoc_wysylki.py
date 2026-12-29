@@ -207,3 +207,97 @@ def test_raport_wyslano_odczytano_jest_pelny_i_nie_uruchamia_zadan(qtbot, nowe_s
     assert "Szkic istnieje" in w.pomoc_wysylki.tytul.text()
     assert "Nie twórz" in w.pomoc_wysylki.kroki.toPlainText()
     assert len(jobs) == before
+
+
+@pytest.mark.parametrize(
+    "powod,action",
+    [
+        ("Uzupełnij parametr: Kolor", "parametry"),
+        ("Brak producenta GPSR", "gpsr"),
+        ("Uzupełnij dostawę", "dostawa"),
+        ("Niepoprawna stawka VAT", "vat"),
+        ("Wybierz kategorię produktu", "kategoria"),
+        ("Uzupełnij dodatnią cenę", "dane"),
+    ],
+)
+def test_jeden_rodzaj_bledu_ma_bezposrednia_akcje(powod, action):
+    result = pomoc_wysylki(WynikTworzenia("SKU", "Do poprawy", powod))
+    assert result.akcja == action
+    protected = pomoc_wysylki(WynikTworzenia("SKU", "Do poprawy", powod, "123"))
+    assert protected.akcja == "szczegoly"
+
+
+def test_bezposrednia_poprawa_dotyczy_jednego_wiersza(qtbot, nowe_szkice_fixture, monkeypatch):
+    o = nowe_szkice_fixture[4]
+    w, _ = panel(qtbot, nowe_szkice_fixture, (o, replace(o, sku="DRUGI")))
+    w.wyniki = tuple(
+        WynikTworzenia(x.sku, "Do poprawy", "Uzupełnij parametr: Kolor") for x in w.oferty
+    )
+    w.zaznacz_widoczne()
+    w._wiersz_pomocy = 0
+    calls = []
+    monkeypatch.setattr(w, "uzupelnij", lambda: calls.append(w.wybrane()))
+    w._akcja_pomocy("parametry")
+    assert calls == [(0,)]
+    w.wyniki = (WynikTworzenia(o.sku, "Wynik nieznany", "Timeout"), w.wyniki[1])
+    w._akcja_pomocy("parametry")
+    assert calls == [(0,)]
+
+
+def test_kilka_rodzajow_brakow_zachowuje_pelny_wybor():
+    result = pomoc_wysylki(WynikTworzenia("SKU", "Do poprawy", "Uzupełnij GPSR i parametr Kolor"))
+    assert result.akcja == "popraw"
+
+
+def test_wskazany_parametr_dostaje_fokus_bez_zmiany_wartosci(
+    qtbot, qapp, nowe_szkice_fixture, monkeypatch
+):
+    from PySide6.QtWidgets import QComboBox, QDialog
+
+    w, jobs = panel(qtbot, nowe_szkice_fixture)
+    w.przygotuj()
+    wykonaj(jobs)
+    w.wyniki = (WynikTworzenia(w.oferty[0].sku, "Do poprawy", "Uzupełnij parametr: Stan"),)
+    w._pokaz_wyniki()
+    before = dict(w.ustawienia)
+    focused = []
+
+    def inspect(d):
+        d.show()
+        d.activateWindow()
+        qapp.processEvents()
+        field = next(c for c in d.findChildren(QComboBox) if c.accessibleName() == "Stan")
+        qtbot.waitUntil(field.hasFocus)
+        focused.append(field.currentData())
+        return QDialog.DialogCode.Rejected
+
+    monkeypatch.setattr(QDialog, "exec", inspect)
+    w._wiersz_pomocy = 0
+    w._akcja_pomocy("parametry")
+    assert focused and w.ustawienia == before
+    assert "POST" not in nowe_szkice_fixture[1].calls
+
+
+def test_blad_producenta_otwiera_gpsr_i_ustawia_fokus(
+    qtbot, qapp, nowe_szkice_fixture, monkeypatch
+):
+    from PySide6.QtWidgets import QDialog
+
+    from vexlab.gui.ustawienia_sprzedazy_allegro import DaneSprzedazyAllegro
+
+    w, _ = panel(qtbot, nowe_szkice_fixture)
+    w.wyniki = (WynikTworzenia(w.oferty[0].sku, "Do poprawy", "Wybierz producenta GPSR"),)
+    w._pokaz_wyniki()
+    seen = []
+
+    def inspect(d):
+        d.show()
+        d.activateWindow()
+        qapp.processEvents()
+        qtbot.waitUntil(d.producent.hasFocus)
+        seen.append(d.tabs.currentIndex())
+        return QDialog.DialogCode.Rejected
+
+    monkeypatch.setattr(DaneSprzedazyAllegro, "exec", inspect)
+    w._akcja_pomocy("gpsr")
+    assert seen == [0] and "POST" not in nowe_szkice_fixture[1].calls

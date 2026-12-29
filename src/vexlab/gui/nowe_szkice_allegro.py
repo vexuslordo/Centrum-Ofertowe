@@ -1,6 +1,7 @@
 """Przegląd planu ZIP → INACTIVE, jawne dane konta, raport i anulowanie serii."""
 
 import csv
+import re
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import fields, replace
@@ -50,7 +51,7 @@ from vexlab.gui.panel_pomocy_wysylki import PanelPomocyWysylki
 from vexlab.gui.parametry_szkicu_premium import WidokParametrowSzkicu
 from vexlab.gui.podglad_oferty import ObrazyOferty
 from vexlab.gui.podglad_wysylki import PodgladWysylki, podglad_planow
-from vexlab.gui.pomoc_wysylki_allegro import PomocWysylki, pomoc_wysylki
+from vexlab.gui.pomoc_wysylki_allegro import AKCJE_BEZPOSREDNIE, PomocWysylki, pomoc_wysylki
 from vexlab.gui.pomoc_wysylki_allegro import wskazowka_wyniku as wskazowka_wyniku
 from vexlab.gui.ponowienie_szkicow_allegro import PodgladNowychProb
 from vexlab.gui.potwierdzenie_szkicow import potwierdz_szkice
@@ -1362,6 +1363,21 @@ class DialogNowychSzkicow(QDialog):
             zapisz_roboczo=lambda value: self._robocze_sprzedazy.__setitem__(key, value),
         )
         d.tabs.setCurrentIndex(max(0, min(2, krok)))
+        row = rows[0]
+        if len(rows) == 1 and row < len(self.wyniki):
+            reason = self.wyniki[row].komunikat.casefold()
+            for words, field, page in (
+                (("producent", "responsibleproducer"), d.producent, 0),
+                (("osob", "responsibleperson"), d.osoba, 0),
+                (("dostaw", "delivery"), d.dostawa, 1),
+                (("zwrot",), d.zwroty, 2),
+                (("reklamac",), d.reklamacje, 2),
+                (("gwaranc",), d.gwarancja, 2),
+            ):
+                if any(word in reason for word in words):
+                    d.tabs.setCurrentIndex(page)
+                    QTimer.singleShot(0, d, field.setFocus)
+                    break
         if d.exec() == QDialog.DialogCode.Accepted and d.wynik and not self.nieaktualny:
             self._robocze_sprzedazy.pop(key, None)
             for row in rows:
@@ -1465,6 +1481,8 @@ class DialogNowychSzkicow(QDialog):
             )
         if pomoc.akcja == "utworz" and len(self.wybrane()) > 1:
             pomoc = replace(pomoc, przycisk="Utwórz zaznaczone szkice…")
+        if len(self.wybrane()) > 1 and pomoc.akcja in AKCJE_BEZPOSREDNIE:
+            pomoc = replace(pomoc, akcja="popraw", przycisk="Popraw wybrane…")
         if self.trwa:
             pomoc = replace(pomoc, tytul="Trwa operacja — poczekaj na wynik", akcja="", przycisk="")
         elif self.nieaktualny:
@@ -1478,7 +1496,7 @@ class DialogNowychSzkicow(QDialog):
         enabled = not self.trwa and not self.nieaktualny
         if pomoc.akcja == "utworz":
             enabled = enabled and self._mozna_wyslac(row)
-        if pomoc.akcja == "popraw":
+        if pomoc.akcja == "popraw" or pomoc.akcja in AKCJE_BEZPOSREDNIE:
             enabled = enabled and self._edytowalny(row)
         if pomoc.akcja in {"wynik", "blokada"}:
             enabled = enabled and bool(self.plany)
@@ -1490,12 +1508,22 @@ class DialogNowychSzkicow(QDialog):
             return
         if self.tabela.isRowHidden(row):
             return
-        if row not in self.wybrane():
+        direct = AKCJE_BEZPOSREDNIE
+        if akcja in direct and not self._edytowalny(row):
+            return
+        if row not in self.wybrane() or akcja in direct:
             self.tabela.clearSelection()
             self.tabela.selectRow(row)
         self.tabela.setCurrentCell(row, 4, QItemSelectionModel.SelectionFlag.NoUpdate)
         callbacks = {
             "popraw": self.popraw_wybrane,
+            "parametry": self.uzupelnij,
+            "gpsr": self.ustaw_sprzedaz,
+            "dostawa": lambda: self.ustaw_sprzedaz(1),
+            "warunki": lambda: self.ustaw_sprzedaz(2),
+            "vat": self.ustaw_vat,
+            "kategoria": self.nowy_produkt,
+            "dane": self.edytuj_masowo,
             "sprawdz": self.przygotuj,
             "utworz": self.tworz,
             "wynik": self.sprawdz_wymagajace,
@@ -2705,6 +2733,27 @@ class DialogNowychSzkicow(QDialog):
         d.setSizeGripEnabled(True)
         d.resize(area.size())
         d.setWindowState(d.windowState() | Qt.WindowState.WindowMaximized)
+        current = self.wyniki[i] if i < len(self.wyniki) else self._odrzucenia.get(i)
+        reason = current.komunikat.casefold() if current is not None else ""
+        targets = sorted(
+            (
+                req
+                for req in p.produkt.parametry
+                if req.id in pola
+                and re.search(r"(?<!\w)" + re.escape(req.nazwa.casefold()) + r"(?!\w)", reason)
+            ),
+            key=lambda req: len(req.nazwa),
+            reverse=True,
+        )
+        if targets:
+            ident = targets[0].id
+            widget = pola[ident]
+            card = next((c for c in widok.karty if c.pole is widget), None)
+            widok.tabs.setCurrentIndex(0 if card in widok.wymagane_karty else 1)
+            if not widget.isEnabled() and ident in zrodla:
+                advanced.setChecked(True)
+                widget = zrodla[ident]
+            QTimer.singleShot(0, d, widget.setFocus)
         if d.exec() == QDialog.DialogCode.Accepted:
             wartosci = tuple(
                 (ident, str(w.currentData()) if isinstance(w, QComboBox) else w.text())

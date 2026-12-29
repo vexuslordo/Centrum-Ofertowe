@@ -5,6 +5,10 @@ from dataclasses import dataclass
 
 from vexlab.przypadki_uzycia.nowe_szkice_allegro import USTAWIENIA_DO_SPRAWDZENIA, WynikTworzenia
 
+AKCJE_BEZPOSREDNIE = frozenset(
+    {"parametry", "gpsr", "dostawa", "warunki", "vat", "kategoria", "dane"}
+)
+
 
 def wskazowka_wyniku(stan: str, komunikat: str = "") -> str:
     if "inną wersję danych" in komunikat:
@@ -176,9 +180,34 @@ def pomoc_wysylki(w: WynikTworzenia) -> PomocWysylki:
             steps = (
                 "Pełny powód znajduje się powyżej. " + wskazowka_wyniku(stan, powod) + "\n" + steps
             )
-        return PomocWysylki(
-            "Oferta wymaga poprawy przed wysyłką", powod, steps, "popraw", "Popraw wybrane…"
-        )
+        groups = []
+        for action, label, words in (
+            (
+                "parametry",
+                "Popraw wskazany parametr…",
+                ("parametr", "parameter", "numer katalogowy"),
+            ),
+            ("gpsr", "Uzupełnij GPSR…", ("gpsr", "responsible", "bezpieczeństw")),
+            ("dostawa", "Popraw dostawę…", ("dostaw", "delivery")),
+            ("warunki", "Popraw warunki sprzedaży…", ("warunk", "zwrot", "reklamac", "gwaranc")),
+            ("vat", "Popraw VAT…", ("vat",)),
+            ("kategoria", "Wybierz kategorię…", ("kategori", "category")),
+            (
+                "dane",
+                "Popraw dane oferty…",
+                ("tytuł", "title", "cenę", "cena", "price", "ilość", "quantity"),
+            ),
+        ):
+            if any(word in text for word in words):
+                if action == "parametry" and not any(
+                    marker in text
+                    for marker in (":", "numer katalogowy", "parameter '", 'parameter "')
+                ):
+                    groups.append(("popraw", "Popraw wybrane…"))
+                    continue
+                groups.append((action, label))
+        action, label = groups[0] if len(groups) == 1 else ("popraw", "Popraw wybrane…")
+        return PomocWysylki("Oferta wymaga poprawy przed wysyłką", powod, steps, action, label)
     if stan == "Wstrzymano" and powod.startswith("Nie wysłano: Błąd zapisu katalogu lokalnego:"):
         return PomocWysylki(
             "Wysyłkę zatrzymał zapis lokalny",
