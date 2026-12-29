@@ -56,6 +56,7 @@ from vexlab.gui.pomoc_wysylki_allegro import wskazowka_wyniku as wskazowka_wynik
 from vexlab.gui.ponowienie_szkicow_allegro import PodgladNowychProb
 from vexlab.gui.potwierdzenie_szkicow import potwierdz_szkice
 from vexlab.gui.prezentacja_wysylki import STANY_DO_SPRAWDZENIA, licz_wyniki, opis_etapu
+from vexlab.gui.proba_wysylki import wybierz_probe
 from vexlab.gui.producenci import Uruchom
 from vexlab.gui.propozycje_kategorii_paczki import sprawdz_propozycje
 from vexlab.gui.przelicznik_cen_allegro import WyborPrzelicznika
@@ -195,6 +196,8 @@ class DialogNowychSzkicow(QDialog):
         self.filtr_prezentacji: Callable[[int], bool] | None = None
         self.status_delegowany = False
         self._wysylany_indeks: int | None = None
+        self._zakres_po_probie: tuple[int, ...] = ()
+        self._proba_indeksy: tuple[int, ...] = ()
         self.wyniki: tuple[WynikTworzenia, ...] = ()
         self._ostatnie_plany: tuple[PlanNowegoSzkicu, ...] = ()
         self.metadane_edycji = MetadaneEdycjiSzkicow()
@@ -452,6 +455,8 @@ class DialogNowychSzkicow(QDialog):
                     lambda krok: setattr(self, "_krok_wznowienia", krok)
                 ),
             )
+        self.menu_dzialan.addAction("Wyślij małą partię szkiców…", self.wyslij_probe)
+        self.menu_dzialan.addAction("Wyślij pozostałe po małej partii…", self.wyslij_po_probie)
         self.menu_dzialan.addSeparator()
         self.nowa_proba_akcja = self.menu_dzialan.addAction("Sprawdź blokadę i ponów…")
         self.nowa_proba_akcja.triggered.connect(self.sprawdz_blokade)
@@ -2108,7 +2113,7 @@ class DialogNowychSzkicow(QDialog):
             self._komorka(i, 4).setToolTip("Czekamy na odpowiedź Allegro dla tej pozycji.")
             self.wybor_zmieniony.emit()
 
-    def _wybierz_do_naprawy(self, rows: tuple[int, ...]) -> bool:
+    def _wybierz_dokladny_zakres(self, rows: tuple[int, ...]) -> bool:
         self.filtr.setCurrentIndex(0)
         self.tabela.clearSelection()
         for row in rows:
@@ -2135,7 +2140,7 @@ class DialogNowychSzkicow(QDialog):
                 "Brak błędnych pozycji do poprawienia. Niepewne wyniki sprawdź osobno."
             )
             return
-        if self._wybierz_do_naprawy(rows):
+        if self._wybierz_dokladny_zakres(rows):
             self.popraw_wybrane()
 
     def ponow_poprawione(self) -> None:
@@ -2153,7 +2158,7 @@ class DialogNowychSzkicow(QDialog):
                 "Udane i niepewne wyniki nie są ponawiane."
             )
             return
-        if self._wybierz_do_naprawy(rows):
+        if self._wybierz_dokladny_zakres(rows):
             self.tworz()
 
     def wybierz_produkt(self) -> None:
@@ -2895,6 +2900,83 @@ class DialogNowychSzkicow(QDialog):
         dialog = PodgladWysylki(self, rows)
         dialog.exec()
         dialog.deleteLater()
+
+    def _allegro_dla_proby(self) -> bool:
+        if self.kanaly and (self.kanaly.presta.isChecked() or not self.kanaly.allegro.isChecked()):
+            self.info.setText("Mała partia dotyczy Allegro. Wybierz wyłącznie Allegro.")
+            return False
+        return True
+
+    def _potwierdz_wybrany_zakres(self, rows: tuple[int, ...]) -> bool:
+        previous = self.wybrane()
+        filtr = self.filtr.currentIndex()
+        if not rows or not self._wybierz_dokladny_zakres(rows):
+            self._wybierz_dokladny_zakres(previous)
+            self.filtr.setCurrentIndex(filtr)
+            return False
+        self.tworz()
+        if not self.trwa:
+            self._wybierz_dokladny_zakres(previous)
+            self.filtr.setCurrentIndex(filtr)
+            return False
+        return True
+
+    def wyslij_probe(self) -> None:
+        if self.trwa or self.nieaktualny or not self._allegro_dla_proby():
+            return
+        scope = self.zakres_wysylki()
+        ready = tuple(i for i in scope if self._mozna_wyslac(i))
+        if not ready:
+            self.info.setText("Najpierw sprawdź paczkę. Brak gotowych pozycji do małej partii.")
+            return
+        plans = self.plany
+        chosen = wybierz_probe(self, plans, ready)
+        if chosen is None:
+            return
+        if (
+            self.nieaktualny
+            or self.trwa
+            or self.plany is not plans
+            or not self._allegro_dla_proby()
+        ):
+            return
+        if (
+            not chosen
+            or len(chosen) > 10
+            or len(set(chosen)) != len(chosen)
+            or any(i not in ready or not self._mozna_wyslac(i) for i in chosen)
+        ):
+            self.info.setText("Zmienił się zakres małej partii. Sprawdź paczkę ponownie.")
+            return
+        if self._potwierdz_wybrany_zakres(chosen):
+            self._zakres_po_probie = scope
+            self._proba_indeksy = chosen
+
+    def wyslij_po_probie(self) -> None:
+        if self.trwa or self.nieaktualny or not self._allegro_dla_proby():
+            return
+        if not self._proba_indeksy:
+            self.info.setText("Najpierw wykonaj małą partię szkiców.")
+            return
+        if any(
+            i >= len(self.wyniki)
+            or not self.wyniki[i].ident
+            or self.wyniki[i].stan not in {"Utworzono szkic", "Szkic kompletny", "Opublikowane"}
+            for i in self._proba_indeksy
+        ):
+            self.info.setText(
+                "Najpierw sprawdź wyniki małej partii i popraw błędne pozycje. "
+                "Niepewnych żądań nie ponawiaj."
+            )
+            return
+        rows = tuple(i for i in self._zakres_po_probie if self._mozna_wyslac(i))
+        if not rows:
+            self.info.setText(
+                "Brak pozostałych gotowych pozycji w pierwotnym zakresie. "
+                "Po zmianie danych sprawdź paczkę ponownie."
+            )
+            return
+        self._potwierdz_wybrany_zakres(rows)
 
     def tworz(self) -> None:
         if self.kanaly and not (self.kanaly.allegro.isChecked() or self.kanaly.presta.isChecked()):

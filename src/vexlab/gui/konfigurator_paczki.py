@@ -302,6 +302,13 @@ class KonfiguratorPaczki(QWidget):
             retries.addWidget(button)
             self.aktywne[key] = button
         validation.addLayout(retries)
+        pilot = QHBoxLayout()
+        for key, text in (("proba", "Wyślij małą partię…"), ("po_probie", "Wyślij pozostałe…")):
+            button = QPushButton(text)
+            button.clicked.connect(lambda _checked=False, key=key: self.wykonaj(key))
+            pilot.addWidget(button)
+            self.aktywne[key] = button
+        validation.addLayout(pilot)
         results = self._karta(
             6,
             "Podsumowanie produktów",
@@ -400,6 +407,8 @@ class KonfiguratorPaczki(QWidget):
             "wyniki": d.wynik_przycisk.click,
             "popraw_bledne": d.popraw_bledne,
             "ponow_poprawione": d.ponow_poprawione,
+            "proba": d.wyslij_probe,
+            "po_probie": d.wyslij_po_probie,
         }
         if key == "wyslij" and (
             not d.utworz_przycisk.isEnabled() or not any(d._mozna_wyslac(i) for i in self.wiersze())
@@ -723,6 +732,11 @@ class KonfiguratorPaczki(QWidget):
             ):
                 self.aktywne[key].setEnabled(editable and bool(rows) and action_target.isEnabled())
             self.aktywne["wyniki"].setEnabled(editable and d.wynik_przycisk.isEnabled())
+            allegro = d.kanaly is None or (
+                d.kanaly.allegro.isChecked() and not d.kanaly.presta.isChecked()
+            )
+            self.aktywne["proba"].setEnabled(editable and allegro and bool(ready))
+            self.aktywne["po_probie"].setEnabled(editable and allegro and bool(d._proba_indeksy))
             self.aktywne["popraw_bledne"].setEnabled(
                 editable
                 and any(
