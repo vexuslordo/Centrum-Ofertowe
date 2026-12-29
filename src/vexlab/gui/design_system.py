@@ -238,6 +238,15 @@ def styl_grup_menu(ciemny: bool) -> str:
     """
 
 
+def ciemny_motyw_aplikacji() -> bool:
+    """Wybrany motyw programu, niezależny od lokalnej palety widgetu/QSS."""
+    app = QApplication.instance()
+    selected = app.property("ciemnyMotywVexLab") if app is not None else None
+    if isinstance(selected, bool):
+        return selected
+    return QApplication.palette().color(QPalette.ColorRole.Text).lightness() > 128
+
+
 def zastosuj_motyw(app: QApplication, motyw: Motyw) -> None:
     przygotuj_typografie(app)
     if not app.property("styl_vexlab"):
@@ -246,6 +255,7 @@ def zastosuj_motyw(app: QApplication, motyw: Motyw) -> None:
     ciemny = motyw == Motyw.CIEMNY or (
         motyw == Motyw.SYSTEMOWY and app.styleHints().colorScheme() == Qt.ColorScheme.Dark
     )
+    app.setProperty("ciemnyMotywVexLab", ciemny)
     if ciemny:
         tlo, panel, kontrolka, tekst, opis, linia = (
             "#070B14",

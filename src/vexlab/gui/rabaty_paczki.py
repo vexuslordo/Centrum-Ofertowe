@@ -16,13 +16,13 @@ from PySide6.QtWidgets import (
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
-    QVBoxLayout,
     QWidget,
 )
 from shiboken6 import isValid
 
 from vexlab.gui.producenci import Uruchom
 from vexlab.gui.tekst_podgladu import etykieta
+from vexlab.gui.ustawienia_ofert_premium import WidokUstawienOfert
 from vexlab.przypadki_uzycia.allegro import BladAllegro
 from vexlab.przypadki_uzycia.rabaty_paczki import CenaDoRabatu, RabatPozycji, przygotuj_rabaty
 from vexlab.przypadki_uzycia.raport_rabatow import (
@@ -66,9 +66,16 @@ class RabatyPaczki(QDialog):
         self._podglad: tuple[RabatPozycji, ...] = ()
         self.setWindowTitle("Rabat procentowy • paczka i produkty")
         self.resize(960, 620)
-        layout = QVBoxLayout(self)
+        self.widok = WidokUstawienOfert(
+            self,
+            "Rabat procentowy",
+            "Ustaw zakres rabatu i sprawdź ceny przed zatwierdzeniem.",
+            "Paczka i produkty",
+        )
+        layout = self.widok.sekcja("Zakres i rabat")
         layout.addWidget(etykieta("Ustaw rabat i sprawdź ceny przed zatwierdzeniem."))
         form = QFormLayout()
+        self.widok.formularz(form)
         self.kanal = QComboBox()
         for k in kanaly:
             self.kanal.addItem(k.nazwa, k.klucz)
@@ -93,14 +100,17 @@ class RabatyPaczki(QDialog):
                 "w tym zakresie. Cała paczka obejmuje też produkty ukryte przez filtry."
             )
         )
+        layout = self.widok.sekcja("Podgląd zmian", "package")
         self.tabela = QTableWidget(0, 7)
+        self.tabela.setMinimumHeight(200)
+        self.tabela.setShowGrid(False)
+        self.tabela.verticalHeader().hide()
+        self.tabela.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.tabela.setHorizontalHeaderLabels(
             ("SKU", "Produkt", "Cena bazowa", "Rabat", "Cena po rabacie", "Waluta", "Uwagi")
         )
         self.tabela.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.tabela.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        for col, width in ((0, 130), (2, 115), (3, 70), (4, 135), (5, 65), (6, 180)):
-            self.tabela.setColumnWidth(col, width)
         layout.addWidget(self.tabela, 1)
         self.info = etykieta("")
         layout.addWidget(self.info)
@@ -116,7 +126,7 @@ class RabatyPaczki(QDialog):
         )
         self.eksport_csv.clicked.connect(self._eksportuj_csv)
         buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        self.widok.stopka(buttons)
         self.procent.valueChanged.connect(self.odswiez)
         self.kanal.currentIndexChanged.connect(self._wybor)
         self.zakres.currentIndexChanged.connect(self._wybor)

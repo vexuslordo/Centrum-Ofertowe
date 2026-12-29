@@ -60,6 +60,7 @@ def test_filtry_wynikow_i_wybor_wylacznie_widocznych(qtbot, nowe_szkice_fixture)
 def test_poprawka_parametru_wysyla_tylko_odrzucony_wiersz_i_zachowuje_reszte(
     qtbot, nowe_produkty_fixture, monkeypatch
 ):
+    nowe_produkty_fixture[1].znajdz_produkty = lambda *a: ()
     service, api, repo, s, o, u = nowe_produkty_fixture
     oferty = (replace(o, sku="RETRY"), replace(o, sku="SENT"), replace(o, sku="UNKNOWN"))
     w, jobs = panel(qtbot, nowe_produkty_fixture, oferty)
@@ -135,6 +136,10 @@ def test_poprawka_parametru_wysyla_tylko_odrzucony_wiersz_i_zachowuje_reszte(
     assert dict(w.plany[0].ustawienia.wartosci)["kod"] == "CAT-1"
     assert "Wyślij poprawione" in w.utworz_przycisk.text()
     monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Yes)
+    monkeypatch.setattr(
+        "vexlab.gui.nowe_szkice_allegro.potwierdz_szkice",
+        lambda *a, **k: QMessageBox.StandardButton.Yes,
+    )
     w.tworz()
     wykonaj(jobs)
     assert w.wyniki[0].stan == "Utworzono szkic"

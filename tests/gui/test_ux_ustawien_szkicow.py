@@ -33,6 +33,7 @@ def test_gpsr_pokazuje_postep_i_prowadzi_do_brakujacego_pola(qtbot, sprzedaz_fix
 def test_masowa_zmiana_wartosci_sama_zaznacza_pole_i_sku_jednym_kliknieciem(
     qtbot, nowe_produkty_fixture, monkeypatch
 ):
+    nowe_produkty_fixture[1].znajdz_produkty = lambda *a: ()
     offer = nowe_produkty_fixture[4]
     w, jobs = panel(qtbot, nowe_produkty_fixture, (offer, replace(offer, sku="DRUGI")))
     w.ustawienia[1] = replace(w.ustawienia[1], pomin_ean=True)

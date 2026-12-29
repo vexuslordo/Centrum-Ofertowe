@@ -123,13 +123,13 @@ def test_zapis_lokalny_wylaczony_nie_zglasza_braku_producenta_i_odswieza_cache(
     dialog.przygotuj()
     wykonaj(jobs)
     page.centrum.odswiez(wymus=True)
-    assert page.centrum.stany[0].status == "Brak producenta lokalnego"
+    assert page.centrum.stany[0].status == "Do poprawy"
     before = list(api.calls)
     plans = dialog.plany
     dialog.zapis_lokalny.setChecked(False)
     page.centrum.odswiez()  # Bez wymuszenia: zmiana musi unieważnić cache prezentacji.
     assert page.centrum.stany[0].gotowa
-    assert page.centrum.odznaka_wiersza(0)[0] == "Gotowe do szkicu"
+    assert page.centrum.odznaka_wiersza(0)[0] == "Gotowe"
     assert all("producent" not in s.grupy for s in page.centrum.stany)
     assert any(
         name == "Producent lokalny" and text == "Zapis lokalny wyłączony"
@@ -143,7 +143,7 @@ def test_zapis_lokalny_wylaczony_nie_zglasza_braku_producenta_i_odswieza_cache(
     dialog.zapis_lokalny.setChecked(True)
     page.centrum.odswiez()
     assert not page.centrum.stany[0].gotowa
-    assert page.centrum.stany[0].status == "Brak producenta lokalnego"
+    assert page.centrum.stany[0].status == "Do poprawy"
     assert dialog.plany is plans and api.calls == before
     assert not local.producenci()
     dialog.reject()
@@ -158,3 +158,25 @@ def test_wylaczenie_zapisu_lokalnego_nie_ukrywa_bledu_producenta_allegro(nowe_sz
     assert not state.gotowa
     assert "Brak producenta produktu Allegro" in state.problemy
     assert "produkt" in state.grupy
+
+
+def test_proste_statusy_zachowuja_rozroznienie_wyniku(nowe_szkice_fixture):
+    from vexlab.przypadki_uzycia.nowe_szkice_allegro import WynikTworzenia
+
+    offer = nowe_szkice_fixture[4]
+    for result, label, ident in (
+        ("Utworzono szkic", "Wysłane", "123"),
+        ("Szkic kompletny", "Wysłane", "123"),
+        ("Opublikowane", "Opublikowane", "123"),
+        ("Odrzucono", "Błąd", ""),
+        ("Do poprawy", "Do poprawy", ""),
+        ("Szkic do poprawy", "Do poprawy", "123"),
+        ("Wynik nieznany", "Sprawdź wynik", "123"),
+    ):
+        state = oznacz_oferte(
+            offer, wynik=WynikTworzenia(offer.sku, result, "Szczegóły wyniku", ident)
+        )
+        assert state.status == label
+        assert not state.gotowa
+    assert oznacz_oferte(offer).status == "Nie wysłano"
+    assert oznacz_oferte(offer, blad_operacji="Błąd sieci").status == "Błąd"

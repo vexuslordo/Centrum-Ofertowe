@@ -103,6 +103,7 @@ def test_nowy_widok_anulowania_zachowuje_wybor_i_ustawienia(
 
     def anuluj(d):
         view = d.findChild(WidokParametrowSzkicu)
+        assert d.isMaximized()
         assert view is not None and sum(view.liczniki) > 0
         card = next(k for k in view.karty if isinstance(k.pole, QComboBox))
         qtbot.mouseClick(card.nazwa, Qt.MouseButton.LeftButton)
@@ -114,3 +115,19 @@ def test_nowy_widok_anulowania_zachowuje_wybor_i_ustawienia(
     w.uzupelnij(True)
     assert w.ustawienia == original and w.wybrane() == selection
     assert "POST" not in nowe_produkty_fixture[1].calls
+
+
+def test_wymagane_parametry_rozkladaja_sie_w_kolumny_bez_utraty_wartosci(qtbot, qapp):
+    d, w = formularz(qtbot, 18)
+    fields = [card.pole for card in w.wymagane_karty if isinstance(card.pole, QLineEdit)]
+    for i, field in enumerate(fields):
+        field.setText(f"Wartość {i}")
+    for width, height, cols in ((1366, 740, 2), (1920, 1000, 3), (760, 640, 1), (1536, 820, 2)):
+        d.resize(width, height)
+        qtbot.waitUntil(lambda cols=cols: w._uklad_wymaganych[0] == cols)
+        qapp.processEvents()
+        assert [field.text() for field in fields] == [f"Wartość {i}" for i in range(len(fields))]
+        if width >= 1366:
+            qtbot.waitUntil(lambda: w.tabs.widget(0).verticalScrollBar().maximum() == 0)
+        assert w.tabs.widget(0).horizontalScrollBar().maximum() == 0
+    d.reject()

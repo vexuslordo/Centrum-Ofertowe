@@ -19,3 +19,7 @@ Zachowano je bez zmiany modelu i decyzji. Ich daty i opisy funkcjonalności odno
 - [Roadmapa historyczna](../ROADMAP.md)
 
 Aktualne źródła, pełne opisy zmian, raporty audytów i instrukcja aplikacji znajdują się w [paczce konkretnego wydania](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.4). Nie są jeszcze źródłami na `main`.
+
+Bieżące edycje interfejsu: [spójne i responsywne ustawienia ofert](ROBOCZE_USTAWIENIA_OFERT.md).
+
+- [Konfigurator paczki — prowadzenie krok po kroku](KONFIGURATOR_PACZKI.md) (zmiany robocze po 0.103.5).

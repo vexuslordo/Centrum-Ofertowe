@@ -6,16 +6,17 @@ from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFormLayout,
+    QHeaderView,
     QLineEdit,
     QPushButton,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
-    QVBoxLayout,
     QWidget,
 )
 
 from vexlab.gui.tekst_podgladu import etykieta
+from vexlab.gui.ustawienia_ofert_premium import WidokUstawienOfert
 from vexlab.przypadki_uzycia.allegro import BladAllegro
 from vexlab.przypadki_uzycia.edycja_paczki_allegro import ZmianyPaczek, zmien_pozycje
 from vexlab.przypadki_uzycia.nowe_szkice_allegro import UstawieniaSzkicu
@@ -31,7 +32,13 @@ class MasowaPaczkaAllegro(QDialog):
         self.wynik: tuple[tuple[OfertaPodglad, UstawieniaSzkicu], ...] = ()
         self.setWindowTitle(f"Edytuj zaznaczone • {len(pozycje)} pozycji")
         self.resize(980, 700)
-        layout = QVBoxLayout(self)
+        self.widok = WidokUstawienOfert(
+            self,
+            "Edycja zbiorcza",
+            "Wybierz pola do zmiany i sprawdź podgląd przed zastosowaniem.",
+            f"{len(pozycje)} pozycji",
+        )
+        layout = self.widok.sekcja("Tytuły, ceny i ilości")
         layout.addWidget(
             etykieta(
                 "Wybierz pola do zmiany i sprawdź podgląd. "
@@ -39,6 +46,7 @@ class MasowaPaczkaAllegro(QDialog):
             )
         )
         form = QFormLayout()
+        self.widok.formularz(form)
         self.tytuly = QCheckBox("Zmień tytuły")
         self.szukaj, self.zamien, self.przed, self.po = (QLineEdit() for _ in range(4))
         form.addRow(self.tytuly)
@@ -70,13 +78,17 @@ class MasowaPaczkaAllegro(QDialog):
         layout.addLayout(form)
         self.podglad = QPushButton("Pokaż zmiany")
         layout.addWidget(self.podglad)
+        layout = self.widok.sekcja("Podgląd zmian", "package")
         self.tabela = QTableWidget(0, 5)
+        self.tabela.setMinimumHeight(200)
+        self.tabela.setShowGrid(False)
+        self.tabela.verticalHeader().hide()
+        self.tabela.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.tabela.setHorizontalHeaderLabels(
             ("SKU", "Tytuł po zmianie", "Cena przed → po", "Ilość przed → po", "Waluta")
         )
         self.tabela.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.tabela.horizontalHeader().setStretchLastSection(True)
-        self.tabela.setColumnWidth(1, 360)
         layout.addWidget(self.tabela, 1)
         self.info = etykieta(
             "Zmiany dotyczą tylko przygotowywanej paczki. Wysyłka wymaga osobnego potwierdzenia."
@@ -91,7 +103,7 @@ class MasowaPaczkaAllegro(QDialog):
         self.zastosuj.clicked.connect(self.accept)
         self.buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Anuluj")
         self.buttons.rejected.connect(self.reject)
-        layout.addWidget(self.buttons)
+        self.widok.stopka(self.buttons)
         self.podglad.clicked.connect(self.sprawdz)
         for pole in (self.szukaj, self.zamien, self.przed, self.po, self.wartosc):
             pole.textChanged.connect(self.uniewaznij)

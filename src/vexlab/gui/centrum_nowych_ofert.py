@@ -21,8 +21,10 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
+from vexlab.gui.design_system import ciemny_motyw_aplikacji
 from vexlab.gui.elementy_paneli_ofert import odznaka
 from vexlab.gui.kafelek_kpi import KafelekKPI
+from vexlab.gui.konfigurator_paczki import KonfiguratorPaczki
 from vexlab.gui.osadzone_przygotowanie import OsadzonePrzygotowanie
 from vexlab.gui.panel_walidacji_oferty import PanelWalidacjiOferty
 from vexlab.gui.premium import styl_paneli
@@ -141,14 +143,19 @@ class CentrumNowychOfert(QObject):
         table.setItemDelegateForColumn(2, self.delegat)
         table.setItemDelegateForColumn(9, self.delegat)
         table.currentCellChanged.connect(lambda *_: self.pokaz_panel())
-        self.timer = QTimer(self)
+        self.timer: QTimer = QTimer(self)
         self.timer.setInterval(750)
         self.timer.timeout.connect(self.odswiez)
         self.timer.start()
+        self.konfigurator = KonfiguratorPaczki(self)
+        self.uklad.dodaj_konfigurator(layout, self.konfigurator)
         page.installEventFilter(self)
         self.panel.installEventFilter(self)
         self.kolumny()
         self.odswiez(wymus=True)
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            app.paletteChanged.connect(self.rozmiar)
 
     @property
     def oferty_widoku(self) -> tuple[OfertaPodglad, ...]:
@@ -565,11 +572,18 @@ class CentrumNowychOfert(QObject):
             self._szeroki = wide
             self.szczegoly_przycisk.setChecked(wide)
             self.split.setSizes([270, max(400, self.page.width() - 600), 300])
-        dark = self.page.palette().color(self.page.palette().ColorRole.Window).lightness() < 128
+        dark = ciemny_motyw_aplikacji()
         if dark != self._dark:
             self._dark = dark
             border = "#1D2A40" if dark else "#CDDBEE"
             self.page.setStyleSheet(f"""
+                QTabWidget#trybyPrzygotowaniaPaczki::pane {{
+                    background:transparent;border:0;border-radius:0;}}
+                QWidget#zaawansowanePrzygotowanie {{
+                    background:{"#070B14" if dark else "#F1F4F9"};}}
+                QWidget#zaawansowanePrzygotowanie QFrame#stopkaPrzygotowania {{
+                    background:{"#121A2B" if dark else "#F3F7FC"};
+                    border:0;border-radius:7px;}}
                 QFrame#panelWalidacjiPaczki, QFrame#lewyPanelPrzygotowania,
                 QFrame#stopkaPrzygotowania {{border:0;border-radius:7px;
                     background:{"#121A2B" if dark else "#F3F7FC"};}}

@@ -95,6 +95,7 @@ from vexlab.gui.zadania import Zadanie
 from vexlab.gui.zamowienia_allegro import StronaZamowien
 from vexlab.gui.zdjecia_seryjne import DialogZdjecSeryjnych
 from vexlab.przypadki_uzycia.aktualizacja_cen_allegro import AktualizujCenyAllegro
+from vexlab.przypadki_uzycia.aktualizacja_paczki_allegro import AktualizujPaczkeAllegro
 from vexlab.przypadki_uzycia.allegro import (
     LicznikiAllegro,
     PolaczAllegro,
@@ -299,6 +300,7 @@ class OknoVexLab(QMainWindow):
         pliki_zdjec: PlikiZdjecOfert | None = None,
         publikacja_allegro: PublikujSzkiceAllegro | None = None,
         edycja_ofert_allegro: EdytujOfertyAllegro | None = None,
+        aktualizacja_paczki_allegro: AktualizujPaczkeAllegro | None = None,
         katalog_uzytkownika: KatalogUzytkownika | None = None,
         oferta_z_produktu: PrzygotujOferteZProduktu | None = None,
         presta: PolaczPresta | None = None,
@@ -340,6 +342,7 @@ class OknoVexLab(QMainWindow):
         self.katalog_uzytkownika = katalog_uzytkownika
         self.import_produktow_user: ImportProduktowUzytkownika | None = None
         self.edycja_ofert_allegro = edycja_ofert_allegro
+        self.aktualizacja_paczki_allegro = aktualizacja_paczki_allegro
         self.dialog_edycji_ofert: EdycjaOfertAllegro | None = None
         self.publikacja_allegro = publikacja_allegro
         self.dialog_publikacji: PublikacjaAllegro | None = None
@@ -996,6 +999,8 @@ class OknoVexLab(QMainWindow):
             polacz_presta=self.presta,
             raport_wysylki=self.raport_wysylki,
             raport_rabatow=self.raport_rabatow,
+            aktualizacja_paczki=self.aktualizacja_paczki_allegro,
+            edycja_paczki=self.edycja_ofert_allegro,
         )
         if waluta and d.waluta.findData(waluta) >= 0:
             d.waluta.setCurrentIndex(d.waluta.findData(waluta))

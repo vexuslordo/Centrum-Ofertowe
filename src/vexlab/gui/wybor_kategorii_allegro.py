@@ -190,7 +190,7 @@ class WyborKategoriiAllegro(QDialog):
         )
         bulk_copy.addWidget(pomoc_zakresu)
         bulk_layout.addLayout(bulk_copy, 1)
-        self.zakres = odznaka("layers", "Wybrany zakres", f"{liczba} pozycji")
+        self.zakres = odznaka("layers", "Zaznaczenie", f"{liczba} pozycji")
         bulk_layout.addWidget(self.zakres)
         for label in bulk.findChildren(QLabel):
             label.setProperty("przelaczZakresKategorii", True)
@@ -209,7 +209,9 @@ class WyborKategoriiAllegro(QDialog):
         alert_copy = QVBoxLayout()
         alert_copy.addWidget(napis("Informacja", "naglowekInformacjiKategorii"))
         self.info = napis(
-            f"Wybrany zakres: {liczba} pozycji. Program pobierze wymagane parametry kategorii.",
+            "Bez opcji zbiorczej wybór dotyczy jednej pozycji. "
+            "Przy włączonym automacie przygotowanie dobierze kategorie Allegro "
+            "osobno dla każdego produktu.",
             "opisKategorii",
         )
         self.info.setAccessibleName("Wynik wyszukiwania kategorii")

@@ -28,6 +28,7 @@ from vexlab.gui.szablony_ofert import WyborSzablonu
 from vexlab.gui.tekst_podgladu import etykieta
 from vexlab.gui.uklad_konfiguracji_sprzedazy import (
     ParaPolGPSR,
+    PolaGPSR,
     SkrotyBezpieczenstwa,
     WidokKonfiguracjiSprzedazy,
     ikona_konfiguracji,
@@ -151,7 +152,7 @@ class DaneSprzedazyAllegro(QDialog):
             u.osoba,
             ("Nie dotyczy — producent nie wymaga dodatkowej osoby", "nie_dotyczy"),
         )
-        gpsr.addRow(ParaPolGPSR(self.producent, self.osoba))
+        podmioty_gpsr = ParaPolGPSR(self.producent, self.osoba)
         safety, safety_box = karta("Szablony bezpieczeństwa")
         self.bezpieczenstwo = QPlainTextEdit(u.bezpieczenstwo)
         self.bezpieczenstwo.setAccessibleName("Informacje o bezpieczeństwie produktu")
@@ -196,7 +197,7 @@ class DaneSprzedazyAllegro(QDialog):
                 "opisKonfiguracji",
             )
         )
-        gpsr.addRow(safety)
+        gpsr.addRow(PolaGPSR(podmioty_gpsr, safety))
         dostawa = page("2. Dostawa")
         self.dostawa = wybor("Cennik dostaw", slowniki.dostawy, u.dostawa)
         dostawa.addRow("Cennik dostaw *", self.dostawa)
@@ -363,7 +364,8 @@ class DaneSprzedazyAllegro(QDialog):
         szerokosc = max(1, ekran.width() - 48)
         wysokosc = max(1, ekran.height() - 80)
         self.setMinimumSize(min(720, szerokosc), min(560, wysokosc))
-        self.resize(min(1360, szerokosc), min(960, wysokosc))
+        self.resize(ekran.size())
+        self.setWindowState(self.windowState() | Qt.WindowState.WindowMaximized)
 
     def _zakoncz(self, _wynik: int) -> None:
         self._zamkniete = True

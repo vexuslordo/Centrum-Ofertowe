@@ -161,3 +161,23 @@ def test_kody_z_arkusza_sa_mapowane_po_id_i_nie_zastepuja_pustych_pol(panel, mon
     d.wklej()
     assert "spoza" in d.info.text() and d.tekst(0, 5) == "NOWE-123"
     d.reject()
+
+
+@pytest.mark.parametrize("mode", ["sku", "ean", "oba"])
+def test_kody_z_paczki_mozna_zmienic_osobno_lub_razem(panel, monkeypatch, mode):
+    d, jobs, api, _ = panel
+    d.dane_paczki = {"123": ("NOWA-SYGNATURA", "5056711605244"), "456": ("", "")}
+    d.odczytaj()
+    run(jobs)
+    d.kody_paczki(mode)
+    assert d.tekst(0, 5) == ("NOWA-SYGNATURA" if mode in {"sku", "oba"} else "SKU-123")
+    assert d.tekst(0, 7) == ("5056711605244" if mode in {"ean", "oba"} else "5901234123457")
+    assert d.tekst(1, 5) == "SKU-456" and d.tekst(1, 7) == "5901234123457"
+    assert not api.patches
+    d.przygotuj()
+    run(jobs)
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.StandardButton.Yes)
+    d.zapisz()
+    run(jobs)
+    assert len(api.patches) == 1
+    assert api.patches[0].baza.ident == "123"

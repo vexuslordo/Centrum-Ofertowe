@@ -149,7 +149,6 @@ def test_async_202_tylko_po_zakonczeniu_operacji_i_get(nowe_szkice_fixture):
 @pytest.mark.parametrize(
     "pole,wartosc",
     [
-        ("publication", {"status": "ACTIVE"}),
         ("name", "Inny tytuł"),
         ("images", []),
         ("parameters", []),
@@ -490,7 +489,7 @@ def test_roznica_tresci_nadal_blokuje_ponowienie_i_potwierdza_tylko_istnienie(
     assert api.calls.count("POST") == 1
 
 
-@pytest.mark.parametrize("variant", ["inne_id", "active", "inne_sku"])
+@pytest.mark.parametrize("variant", ["inne_id", "inne_sku"])
 def test_nieznane_id_lub_inny_stan_nie_daja_potwierdzenia_szkicu(nowe_szkice_fixture, variant):
     from vexlab.przypadki_uzycia.nowe_szkice_allegro import NiezgodneDaneSzkicu
 
@@ -530,7 +529,7 @@ def test_istniejacy_szkic_i_niepotwierdzony_katalog_to_osobne_wyniki(nowe_produk
     assert api.calls.count("POST") == 1
 
 
-@pytest.mark.parametrize("variant", ["id", "sku", "stan"])
+@pytest.mark.parametrize("variant", ["id", "sku"])
 def test_brak_potwierdzenia_produktu_nie_potwierdza_innej_oferty(nowe_produkty_fixture, variant):
     from vexlab.przypadki_uzycia.nowe_szkice_allegro import NiezgodneDaneSzkicu
 
@@ -587,4 +586,21 @@ def test_raport_opisu_pokazuje_element_i_obie_tresci(nowe_szkice_fixture):
     text = str(error.value)
     assert "Sekcja 1, element 1" in text and "Zmieniony tekst" in text
     assert "wysłano" in text and "odczytano" in text
+    assert api.calls.count("POST") == 1
+
+
+@pytest.mark.parametrize("fixture_name", ["nowe_szkice_fixture", "nowe_produkty_fixture"])
+def test_aktywna_oferta_ma_status_opublikowane_bez_ponownego_post(request, fixture_name):
+    service, api, _, session, offer, settings = request.getfixturevalue(fixture_name)
+    plan = service.przygotuj(session, offer, settings)
+    created = service.utworz(session, plan, lambda: False)
+    actual = next(iter(api.wyniki.values()))
+    actual["publication"]["status"] = "ACTIVE"
+    result = service.sprawdz(session, plan)
+    assert result.stan == "Opublikowane" and result.ident == created.ident
+    assert service.utworz(session, plan, lambda: False).stan == "Opublikowane"
+    assert api.calls.count("POST") == 1
+    actual["external"]["id"] = "INNY-SKU"
+    with pytest.raises(BladAllegro):
+        service.sprawdz(session, plan)
     assert api.calls.count("POST") == 1

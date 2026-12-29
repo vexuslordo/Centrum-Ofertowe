@@ -34,10 +34,18 @@ def test_produkt_pojawil_sie_przed_post_wybiera_katalog_bez_odrzucenia(nowe_prod
     assert service.sprawdz(session, changed[0][1]).stan == "Utworzono szkic"
 
 
+@pytest.mark.parametrize("automatyczny", [True, False])
 def test_po_pewnym_422_jedna_zmiana_na_katalog_i_sprawdzenie_bez_ponownego_post(
-    nowe_produkty_fixture,
+    nowe_produkty_fixture, automatyczny
 ):
     service, api, _, session, _, observer, request, changed = przygotuj(nowe_produkty_fixture)
+    request = replace(
+        request,
+        plany=tuple(
+            replace(p, ustawienia=replace(p.ustawienia, automatyczny=automatyczny))
+            for p in request.plany
+        ),
+    )
     original = api.utworz_szkic
     available = [False]
     api.znajdz_produkty = lambda *a: (api.produkt,) if available[0] else ()
@@ -79,14 +87,15 @@ def test_niepewny_lub_globalny_blad_nie_uruchamia_drugiego_post(nowe_produkty_fi
     assert api.calls.count("POST") == 1 and not changed
 
 
-def test_manualny_nowy_produkt_nie_zmienia_sciezki_samoczynnie(nowe_produkty_fixture):
+def test_manualna_kategoria_dopasowuje_istniejacy_katalog(nowe_produkty_fixture):
     service, api, _, _, plan, observer, request, changed = przygotuj(nowe_produkty_fixture)
     plan = replace(plan, ustawienia=replace(plan.ustawienia, automatyczny=False))
     result = WyslijSerieSzkicow(service, None, None).wykonaj(
         replace(request, plany=(plan,)), observer
     )
-    assert result[0].stan == "Utworzono szkic" and not changed
-    assert api.katalog is not None and api.calls.count("POST") == 1
+    assert result[0].stan == "Utworzono szkic" and changed
+    assert not changed[0][1].ustawienia.nowy
+    assert api.katalog is None and api.calls.count("POST") == 1
 
 
 def test_problem_doboru_jednej_pozycji_nie_zatrzymuje_nastepnej(nowe_produkty_fixture):

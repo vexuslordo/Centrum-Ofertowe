@@ -3,7 +3,8 @@
 from collections.abc import Callable
 from typing import cast
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -15,12 +16,13 @@ from PySide6.QtWidgets import (
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
-    QVBoxLayout,
     QWidget,
 )
 
+from vexlab.gui.pola_zamowienia import flaga_kraju
 from vexlab.gui.producenci import Uruchom
 from vexlab.gui.tekst_podgladu import etykieta
+from vexlab.gui.ustawienia_ofert_premium import WidokUstawienOfert
 from vexlab.przypadki_uzycia.allegro import BladAllegro
 from vexlab.przypadki_uzycia.vat_allegro import (
     StawkaVAT,
@@ -60,7 +62,13 @@ class VATAllegro(QDialog):
         self.finished.connect(self._zamknij)
         self.setWindowTitle(f"VAT według krajów • {liczba} ofert")
         self.resize(850, 720)
-        layout = QVBoxLayout(self)
+        self.widok = WidokUstawienOfert(
+            self,
+            "VAT według krajów",
+            "Wybierz kraje i stawki VAT dla wskazanych ofert.",
+            f"{liczba} ofert",
+        )
+        layout = self.widok.sekcja("Stawki VAT")
         layout.addWidget(
             etykieta(
                 f"Konto: {konto} • kategoria: {kategoria}. "
@@ -80,6 +88,7 @@ class VATAllegro(QDialog):
         self.odswiez = QPushButton("Pobierz stawki z Allegro")
         self.odswiez.clicked.connect(self.pobierz)
         layout.addWidget(self.odswiez)
+        layout = self.widok.sekcja("Pobierz z własnej oferty", "search")
         source = QHBoxLayout()
         self.ident = QLineEdit()
         self.ident.setPlaceholderText("ID własnej oferty Allegro z ustawionym VAT")
@@ -89,7 +98,11 @@ class VATAllegro(QDialog):
         source.addWidget(self.ident, 1)
         source.addWidget(self.kopiuj)
         layout.addLayout(source)
+        layout = self.widok.sekcja("Kraje i stawki", "layers")
         self.tabela = QTableWidget(0, 2)
+        self.tabela.setMinimumHeight(220)
+        self.tabela.setShowGrid(False)
+        self.tabela.setIconSize(QSize(24, 16))
         self.tabela.setHorizontalHeaderLabels(
             ("Obsługiwany kraj", "Stawka VAT — wybierz lub wpisz %")
         )
@@ -99,7 +112,9 @@ class VATAllegro(QDialog):
         self.tabela.verticalHeader().hide()
         self.tabela.itemChanged.connect(self._wybor_kraju)
         layout.addWidget(self.tabela, 1)
+        layout = self.widok.sekcja("Rodzaj sprzedaży i zwolnienia", "file-text")
         form = QFormLayout()
+        self.widok.formularz(form)
         self.przedmiot, self.zwolnienie = QComboBox(), QComboBox()
         for box in (self.przedmiot, self.zwolnienie):
             box.setMinimumContentsLength(20)
@@ -125,7 +140,7 @@ class VATAllegro(QDialog):
         buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Anuluj")
         buttons.accepted.connect(self.zapisz)
         buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        self.widok.stopka(buttons)
         self.stosuj.toggled.connect(self._przyciski)
         self._przyciski()
         QTimer.singleShot(0, self.pobierz)
@@ -191,6 +206,7 @@ class VATAllegro(QDialog):
                 item = QTableWidgetItem(
                     f"{nazwy[country]} ({country})" if country in nazwy else country
                 )
+                item.setIcon(QIcon(flaga_kraju(country, 24, 16)))
                 item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable)
                 item.setCheckState(
                     Qt.CheckState.Checked if country in selected else Qt.CheckState.Unchecked
@@ -220,7 +236,7 @@ class VATAllegro(QDialog):
                 if editor is not None:
                     editor.textEdited.connect(lambda _text, c=country: self._ustaw_stawke(c))
                 self.tabela.setCellWidget(row, 1, box)
-                self.tabela.setRowHeight(row, max(44, box.sizeHint().height() + 10))
+                self.tabela.setRowHeight(row, max(40, box.sizeHint().height() + 4))
                 self._wiersze[country] = (item, box)
         finally:
             self.tabela.blockSignals(prev)

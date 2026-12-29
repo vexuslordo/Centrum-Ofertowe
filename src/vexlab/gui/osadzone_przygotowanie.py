@@ -74,6 +74,7 @@ class OsadzonePrzygotowanie:
             root.setContentsMargins(0, 0, 0, 0)
             self._przenies(d.kanaly.wybor, root)
             tabs = QTabWidget()
+            tabs.setObjectName("kanalyPrzygotowania")
             allegro_page = QWidget()
             tabs.addTab(allegro_page, "Allegro")
             tabs.addTab(d.kanaly.widok, "PrestaShop")

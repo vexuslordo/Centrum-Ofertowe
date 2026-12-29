@@ -92,13 +92,15 @@ def oznacz_oferte(
         and not uncertain
     )
     if ready:
-        status, tone = "Gotowe do szkicu", "zielony"
+        status, tone = "Gotowe", "zielony"
         groups.add("gotowe")
     elif trwa:
-        status, tone = "Sprawdzanie / operacja", "szary"
-    elif uncertain or blad_operacji:
+        status, tone = "W trakcie", "szary"
+    elif state == "Opublikowane":
+        status, tone = "Opublikowane", "zielony"
+    elif uncertain:
         status, tone = (
-            "Utworzono · sprawdź" if wynik and wynik.odczytany_szkic else "Sprawdź wynik",
+            "Sprawdź wynik",
             "zloty",
         )
         groups.add("bledy")
@@ -108,22 +110,18 @@ def oznacz_oferte(
         status, tone = "Wstrzymano", "zloty"
     elif state in {"Utworzono szkic", "Szkic kompletny"}:
         status, tone = "Wysłane", "zielony"
+    elif state in {"Szkic do poprawy", "Do poprawy"}:
+        status, tone = "Do poprawy", "zloty"
     elif saved:
-        status, tone = "Zapisano / sprawdź dane", "niebieski"
-    elif "ean" in groups:
-        status, tone = "Problem z EAN", "czerwony"
-    elif "gpsr" in groups:
-        status, tone = "Brak / błąd GPSR", "zloty"
-    elif "parametry" in groups:
-        status, tone = "Sprawdź parametry", "zloty"
-    elif "kategoria" in groups:
-        status, tone = "Sprawdź kategorię", "zloty"
-    elif missing_producer:
-        status, tone = "Brak producenta lokalnego", "zloty"
+        status, tone = "Wysłane", "zielony"
+    elif blad_operacji or state in {"Odrzucono", "Błąd"}:
+        status, tone = "Błąd", "czerwony"
     elif errors:
-        status, tone = "Wymaga poprawy", "czerwony"
+        status, tone = "Do poprawy", "czerwony"
+    elif state in {"Anulowano", "Nie wysłano"}:
+        status, tone = "Nie wysłano", "szary"
     else:
-        status, tone = "Do sprawdzenia", "szary"
+        status, tone = "Nie wysłano", "szary"
 
     checks: list[tuple[str, str, str]] = []
     for name, key in zip(

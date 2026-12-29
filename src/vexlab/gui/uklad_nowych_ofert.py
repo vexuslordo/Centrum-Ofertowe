@@ -8,12 +8,14 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QMenu,
     QPushButton,
     QScrollArea,
     QSizePolicy,
     QSplitter,
     QStackedWidget,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -22,6 +24,7 @@ from vexlab.gui.elementy_paneli_ofert import odznaka
 
 if TYPE_CHECKING:
     from vexlab.gui.centrum_nowych_ofert import CentrumNowychOfert
+    from vexlab.gui.konfigurator_paczki import KonfiguratorPaczki
 
 
 def sekcja(tytul: str, layout: QVBoxLayout) -> QVBoxLayout:
@@ -214,6 +217,50 @@ class UkladNowychOfert:
         c.hint.hide()
         page.opis_szkicow_lokalnych.hide()
         self.wczytywanie_wlaczone(True)
+
+    def dodaj_konfigurator(self, layout: QVBoxLayout, konfigurator: "KonfiguratorPaczki") -> None:
+        advanced = QWidget()
+        advanced.setObjectName("zaawansowanePrzygotowanie")
+        advanced.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        original = QVBoxLayout(advanced)
+        original.setContentsMargins(0, 0, 0, 0)
+        original.setSpacing(10)
+
+        def przenies(layout: QLayout) -> None:
+            for i in range(layout.count()):
+                item = layout.itemAt(i)
+                if item is None:
+                    continue
+                widget = item.widget()
+                if widget is not None:
+                    hidden = widget.isHidden()
+                    widget.setParent(advanced)
+                    widget.setVisible(not hidden)
+                else:
+                    child = item.layout()
+                    if child is not None:
+                        przenies(child)
+
+        while layout.count():
+            item = layout.takeAt(0)
+            if item is not None:
+                nested = item.layout()
+                widget = item.widget()
+                if nested is not None:
+                    przenies(nested)
+                elif widget is not None:
+                    hidden = widget.isHidden()
+                    widget.setParent(advanced)
+                    widget.setVisible(not hidden)
+                original.addItem(item)
+        self.tryby = QTabWidget()
+        self.tryby.setObjectName("trybyPrzygotowaniaPaczki")
+        self.tryby.addTab(konfigurator, "Konfigurator paczki")
+        self.tryby.addTab(advanced, "Tryb zaawansowany")
+        self.tryby.setCurrentIndex(1)
+        layout.addWidget(self.tryby)
+        konfigurator.zaawansowany.connect(lambda: self.tryby.setCurrentIndex(1))
+        self.tryby.currentChanged.connect(lambda _: konfigurator.odswiez())
 
     def rozmiar_stopki(self, szerokosc: int) -> None:
         szeroka = szerokosc >= 1300

@@ -941,3 +941,43 @@ blokada ponowienia tego SKU bez zmian. [ADR-097](docs/adr/ADR-097-kontynuacja-se
 Uzupełnienie napraw 2026-12-08: w logu końca procesu potwierdzono wcześniejszy wyjątek filtra Premium na usuniętym obiekcie Qt; dodano ochronę ważności/closingDown i dwa testy. Po poprawce dotknięte widoki i sam proces zamykają się bez tego wyjątku. Pełny przebieg 2047 testów dotyczy stanu przed dodatkową osłoną; końcowe kontrole i testy osłony opisuje raport napraw.
 
 0.103.4 (2026-12-08): właściciel polecił udostępnić paczkę napraw po audycie. Wszystkie B1–B6 oraz osłona zamykania Qt; bez migracji i nowych zależności. Pominięcia relacji dotyczą bieżącego uruchomienia programu. docs/POPRAWKA_0_103_4.md. Publikacja wyłącznie ZIP+SHA256 na dotychczasowej gałęzi.
+
+2026-12-10 — właściciel zlecił spójny styl wszystkich okien Ustawień Allegro i Masowej edycji według GPSR/parametrów, responsywne dopasowanie bez przewijania formularza i flagi krajów. Wspólny komponent prezentacyjny; zachować logikę, zakresy i nieaktywne opcje. Zmiany pozostają robocze bez nowej paczki. docs/ROBOCZE_USTAWIENIA_OFERT.md.
+
+0.103.5 (2026-12-10): polecenie „zrób paczkę” zatwierdza jedno zbiorcze wydanie spójnych i responsywnych formularzy Allegro z flagami krajów. Nie przywraca automatycznych wydań po kolejnych edycjach. docs/POPRAWKA_0_103_5.md.
+
+2026-12-10 — właściciel polecił otwierać Parametry w pełnym oknie i responsywnie, następnie rozszerzył to na GPSR/dostawę. Okna domyślnie zmaksymalizowane, adaptacyjne kolumny i kompaktowy wariant dla niższych ekranów, bez zmiany danych ani walidacji. docs/ROBOCZE_PELNE_OKNA_KONFIGURACJI.md. Bez nowej paczki do odrębnego polecenia.
+
+2026-12-10 — właściciel zatwierdził konfigurator paczki krok po kroku, w stylistyce GPSR/parametrów i responsywnie. Osobna zakładka obok zachowanego trybu zaawansowanego, wspólny aktywny dialog i zakresy. Punkt roboczy jawnie w RAM, bez nowej trwałości; potwierdzenia, blokady i walidacja publikacji pozostają w dotychczasowym procesie. ADR-132 i docs/KONFIGURATOR_PACZKI.md. Zmiany lokalne, bez nowej paczki do polecenia właściciela.
+
+0.103.6 (2026-12-10): „poproszę o paczkę” zatwierdza jedno zbiorcze wydanie konfiguratora paczki oraz pełnych responsywnych okien Parametrów i GPSR/dostawy. Zachować sesyjny charakter punktu roboczego i istniejące potwierdzenia wysyłki. Bez automatycznych wydań po dalszych edycjach. docs/POPRAWKA_0_103_6.md.
+
+2026-12-10 — właściciel odrzucił jasny konfigurator w ciemnej aplikacji i polecił dopasować go do całości oraz przywrócić wygląd Trybu zaawansowanego. Źródłem motywu jest jawne ustawienie aplikacji, nie lokalna paleta widgetu. Zachować dawną paletę/panele/stopkę widoku zaawansowanego; bez przebudowy jego funkcji. docs/ROBOCZA_POPRAWKA_MOTYWU_KONFIGURATORA.md. Bez nowej paczki do polecenia właściciela.
+
+0.103.7 (2026-12-10): „poproszę paczkę” zatwierdza jedno wydanie przywróconego wyglądu Trybu zaawansowanego, poprawnego źródła motywu oraz proporcji kart konfiguratora. Nie zmienia zasad kolejnych wydań. docs/POPRAWKA_0_103_7.md.
+
+0.103.8 (2026-12-10): polecenie „paczka” zatwierdza jedno wydanie listy produktów konfiguratora zgodnej z trybem zaawansowanym i okna potwierdzenia szkiców we wspólnej stylistyce. Bez automatycznych wydań po dalszych edycjach. docs/POPRAWKA_0_103_8.md.
+
+2026-12-10 — wymaganie właściciela zapisane na później: integracja PrestaShop ma umożliwić dodanie listy motocykli do X13 i uzupełnienie istniejącej listy o nowe pozycje. Szczegóły w ROADMAP.md, sekcja „PrestaShop / X13: lista motocykli”. Nie wdrażać ani nie wydawać paczki na podstawie samego zapisu wymagania.
+
+2026-12-10 — właściciel wymaga prostych statusów produktów paczki: Wysłane, Błąd, Do poprawy. Wspólna prezentacja konfiguratora i trybu zaawansowanego: także Gotowe, Nie wysłano, W trakcie i Wstrzymano. Niepewny wynik zachowuje Sprawdź wynik oraz blokadę ponowienia; szczegóły pozostają w podpowiedzi. Bez nowej paczki do polecenia.
+
+0.103.9 (2026-12-10): „zrób paczkę” zatwierdza jedno wydanie uproszczonych statusów. Bez automatycznych wydań po dalszych edycjach. docs/POPRAWKA_0_103_9.md.
+
+2026-12-11 — właściciel wymaga statusu Opublikowane dla aktywnych ofert Allegro zamiast Sprawdź wynik. Odczyt ACTIVE wymaga zgodności zapisanego ID i SKU w bieżącym kontekście konta; nie potwierdza zgodności treści dawnego szkicu ani nie zezwala na ponowny POST. Niepewne wyniki pozostają Sprawdź wynik. Bez nowej paczki do osobnego polecenia.
+
+0.103.10 (2026-12-11): „poproszę paczkę” zatwierdza jedno wydanie rozpoznawania opublikowanych ofert ACTIVE. Bez automatycznych wydań po dalszych edycjach. docs/POPRAWKA_0_103_10.md.
+
+2026-12-11 — właściciel zlecił aktualizację istniejących ofert nową paczką, doprecyzowując Allegro. Osobna akcja konfiguratora/trybu zaawansowanego, dopasowanie i podgląd tytułu/opisu/zdjęć/ceny/ilości, zachowane ID i stan publikacji. ADR-133 i docs/AKTUALIZACJA_OFERT_Z_PACZKI.md. Wspólny rejestr niepewnego zapisu; brak nowego POST ofert, migracji i zależności. Parametry i pozostałe pola poza pierwszym zakresem. Zmiany lokalne; nie budować nowej paczki bez polecenia.
+
+0.103.11 (2026-12-11): „porosze paczke” zatwierdza jedno wydanie aktualizacji istniejących ofert Allegro z paczki. Zachować wybór pól, jawny podgląd/zgodę i blokadę niepewnego zapisu. Bez automatycznych wydań po dalszych edycjach. docs/POPRAWKA_0_103_11.md.
+
+2026-12-11 — uwagi właściciela po 0.103.11: poprawić klikalność wyboru, nie blokować dopasowanych pozycji przez brak dopasowania innych; wizualny podgląd rzeczywistych zdjęć i opisu Obecna/Po aktualizacji; EAN i sygnatury (SKU/external.id) osobno lub razem przez istniejący edytor i walidację produktu katalogowego. Paczka opisowa bez zdjęć zachowuje obecną galerię. Zachować potwierdzenie zakresu/pominięć i blokady niepewnego zapisu. Korekty lokalne bez nowej paczki do polecenia. docs/AKTUALIZACJA_OFERT_Z_PACZKI.md.
+
+0.103.12 (2026-12-11): „paczka” zatwierdza jedno wydanie korekt aktualizacji: klikalny wybór, zakres częściowy, wizualny podgląd Obecna/Po aktualizacji, osobna edycja EAN i sygnatur oraz zachowanie galerii paczki opisowej. Bez automatycznych wydań po dalszych edycjach. docs/POPRAWKA_0_103_12.md.
+
+2026-12-11 — właściciel wymaga wielu nowych produktów/ofert różnych kategorii w jednej paczce i automatycznego doboru kategorii przez Allegro. Osobna akcja GET per tytuł, jednoznaczne przypisania bez nadpisywania wcześniejszych wyborów, grupowanie parametrów według kategorii i trybu. ADR-134 i docs/KATEGORIE_PACZKI_ALLEGRO.md. Bez automatycznej publikacji ani nowej paczki do polecenia.
+
+0.103.13 (2026-12-11): „poproszę paczkę” zatwierdza jedno wydanie doboru kategorii Allegro per produkt i grupowania parametrów mieszanej paczki. Bez automatycznych wydań po dalszych edycjach. docs/POPRAWKA_0_103_13.md.
+
+0.103.14: polecenie „paczka” oraz rozszerzenie doboru na całość przygotowania nowych ofert zatwierdza jedno wydanie. Automat wybiera kategorię osobno dla każdego produktu również po wcześniejszym wspólnym przypisaniu; konfigurator i tryb zaawansowany korzystają z tej samej ścieżki. Jawnie wybrany produkt katalogowy pozostaje zachowany. Unikalny poprawny EAN dopasowuje istniejący katalog także przy ręcznej kategorii. Bez automatycznych wydań po kolejnych edycjach. docs/POPRAWKA_0_103_14.md.

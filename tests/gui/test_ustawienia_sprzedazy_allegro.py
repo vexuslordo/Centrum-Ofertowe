@@ -57,6 +57,7 @@ def test_komplet_domyslnie_wymagany_i_zapis_ustawien_tylko_do_wyboru(
 
 
 def test_parametry_sa_podzielone_i_zrodla_ukryte(qtbot, nowe_produkty_fixture, monkeypatch):
+    nowe_produkty_fixture[1].znajdz_produkty = lambda *a: ()
     w, jobs = panel(qtbot, nowe_produkty_fixture)
     w.przygotuj()
     wykonaj(jobs)

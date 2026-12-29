@@ -3,7 +3,8 @@
 from collections.abc import Callable
 from typing import cast
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QSize, QTimer
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -12,12 +13,13 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QLabel,
     QPushButton,
-    QVBoxLayout,
     QWidget,
 )
 
+from vexlab.gui.pola_zamowienia import flaga_kraju
 from vexlab.gui.producenci import Uruchom
 from vexlab.gui.tekst_podgladu import etykieta as etykieta_bazowa
+from vexlab.gui.ustawienia_ofert_premium import WidokUstawienOfert
 from vexlab.przypadki_uzycia.allegro import BladAllegro, SesjaAllegro
 from vexlab.przypadki_uzycia.przelicznik_cen_allegro import (
     RYNKI_KURSOWE,
@@ -53,7 +55,10 @@ class WyborPrzelicznika(QDialog):
         self.wynik: PrzelicznikCen | None = None
         self.setWindowTitle(f"Przelicznik cen • {liczba} ofert")
         self.resize(590, 360)
-        layout = QVBoxLayout(self)
+        self.widok = WidokUstawienOfert(
+            self, "Przelicznik cen", "Skonfiguruj regułę konta i rynki docelowe.", f"{liczba} ofert"
+        )
+        layout = self.widok.sekcja("Reguła przelicznika")
         layout.addWidget(etykieta("Automatyczne ceny na rynkach Allegro", "tytul"))
         layout.addWidget(
             etykieta(
@@ -68,11 +73,15 @@ class WyborPrzelicznika(QDialog):
         self.regula = QComboBox()
         self.regula.setAccessibleName("Reguła przelicznika cen Allegro")
         form = QFormLayout()
+        self.widok.formularz(form)
         form.addRow("Reguła konta", self.regula)
         layout.addLayout(form)
+        layout = self.widok.sekcja("Rynki docelowe", "layers")
         self.rynki: dict[str, QCheckBox] = {}
         for ident, nazwa, waluta in RYNKI_KURSOWE:
             pole = QCheckBox(f"{nazwa} · {waluta}")
+            pole.setIcon(QIcon(flaga_kraju(ident.removeprefix("allegro-"), 24, 16)))
+            pole.setIconSize(QSize(24, 16))
             pole.setChecked(poprzedni is not None and ident in poprzedni.rynki)
             self.rynki[ident] = pole
             layout.addWidget(pole)
@@ -94,7 +103,7 @@ class WyborPrzelicznika(QDialog):
         self.buttons.button(QDialogButtonBox.StandardButton.Apply).clicked.connect(self.zastosuj)
         self.buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Anuluj")
         self.buttons.rejected.connect(self.reject)
-        layout.addWidget(self.buttons)
+        self.widok.stopka(self.buttons)
         self.finished.connect(self._zamknij)
         self.odswiez.clicked.connect(self.pobierz)
         self.stosuj.toggled.connect(self._stan)

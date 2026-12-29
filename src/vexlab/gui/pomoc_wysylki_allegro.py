@@ -63,6 +63,15 @@ class PomocWysylki:
 def pomoc_wysylki(w: WynikTworzenia) -> PomocWysylki:
     """Wynik i ID mają pierwszeństwo przed słowami znalezionymi w komunikacie."""
     stan, powod = w.stan, w.komunikat
+    if stan == "Opublikowane":
+        return PomocWysylki(
+            "Oferta jest opublikowana",
+            powod,
+            "Oferta jest aktywna na Allegro. Nie wysyłaj jej ponownie. "
+            "Istniejącą ofertę znajdziesz po ID w zakładce Allegro.",
+            "szczegoly",
+            "Szczegóły wysyłki",
+        )
     if w.odczytany_szkic:
         return PomocWysylki(
             "Szkic istnieje — porównaj dane",

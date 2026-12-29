@@ -4,10 +4,10 @@ Aplikacja desktopowa dla Windows: produkty i cenniki, przygotowanie ofert Allegr
 
 ## Pobierz program
 
-**Aktualna paczka: [VexLab 0.103.4](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.4)** — naprawy po audycie poprawności.
+**Aktualna paczka: [VexLab 0.103.14](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.14)** — dobór kategorii Allegro dla mieszanej paczki produktów.
 
-- [Pobierz VexLab-0.103.4.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/e76256e8056d8f038658cf45d1abd681edc2d5ec/pobieranie/VexLab-0.103.4.zip)
-- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/e76256e8056d8f038658cf45d1abd681edc2d5ec/pobieranie/VexLab-0.103.4.zip.sha256)
+- [Pobierz VexLab-0.103.14.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.14/pobieranie/VexLab-0.103.14.zip)
+- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.14/pobieranie/VexLab-0.103.14.zip.sha256)
 - [Wszystkie wydania](https://github.com/vexuslordo/Centrum-Ofertowe/releases)
 
 Wybierz powyższy nazwany plik ZIP. Automatyczne archiwa „Source code” nie zastępują paczki programu. Rozpakuj ZIP do osobnego folderu i uruchom **Uruchom VexLab.cmd**. To paczka źródeł z uruchamiaczem, nie instalator Windows. Nie usuwaj katalogu danych użytkownika podczas aktualizacji.
@@ -42,3 +42,11 @@ Workflow aplikacji znajduje się w `.github/workflows/ci.yml`: Windows/Linux, au
 - [System UI](UI_UX_DESIGN_SYSTEM.md)
 
 Starsze dokumenty planistyczne opisują wcześniejsze etapy. Bieżące poprawki i ograniczenia programu podaje opis konkretnego wydania. Pominięcia ręcznie odłączonych zamówień w 0.103.4 obowiązują w bieżącym uruchomieniu programu, bez trwałego wyłączenia po restarcie.
+
+## Aktualizacja ofert Allegro z nowej paczki
+
+Od wersji 0.103.11: w konfiguratorze (Produkty Allegro) lub Więcej działań wybierz „Aktualizuj istniejące oferty z paczki…”. Dopasuj oferty, wybierz tytuł/opis/zdjęcia/cenę/ilość, pobierz podgląd i zatwierdź. Zachowane ID i status publikacji; nie tworzy duplikatów. [Instrukcja i ograniczenia](docs/AKTUALIZACJA_OFERT_Z_PACZKI.md).
+
+## Od 0.103.14: różne kategorie w paczce
+
+Włączony automat dobiera kategorię Allegro osobno dla każdego produktu przy przygotowaniu, także po wcześniejszym wspólnym przypisaniu. „Dobierz kategorie przez Allegro…” pozwala wcześniej przejrzeć i zatwierdzić propozycje. Mieszana paczka jest konfigurowana bez rozdzielania ZIP; parametry uzupełnia się przez wybór grupy kategorii. [Instrukcja](docs/KATEGORIE_PACZKI_ALLEGRO.md).

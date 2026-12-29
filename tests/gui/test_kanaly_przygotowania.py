@@ -204,7 +204,7 @@ def test_dwie_zakladki_w_osadzonym_panelu_i_jeden_postep(qtbot, nowe_szkice_fixt
     page.centrum.osadzenie.osadz(w)
     root.resize(1366, 768)
     root.show()
-    tabs = page.findChild(QTabWidget)
+    tabs = page.findChild(QTabWidget, "kanalyPrzygotowania")
     assert tabs is not None and tabs.count() == 2
     assert [tabs.tabText(i) for i in range(2)] == ["Allegro", "PrestaShop"]
     tabs.setCurrentIndex(1)

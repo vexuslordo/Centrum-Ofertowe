@@ -298,3 +298,35 @@ def test_powiekszenie_i_przywrocenie_zachowuje_dane_i_krok(qtbot, sprzedaz_fixtu
     assert d._wartosc() == wartosc and d.tabs.currentIndex() == 1
     assert d.wynik is None
     d.reject()
+
+
+def test_gpsr_otwiera_sie_zmaksymalizowane_i_dopasowuje_wszystkie_kroki(
+    qtbot, qapp, sprzedaz_fixture, tmp_path
+):
+    from vexlab.adaptery.szablony_ofert_json import SzablonyOfertJSON
+
+    d = okno(qtbot, sprzedaz_fixture, szablony_ofert=SzablonyOfertJSON(tmp_path))
+    assert d.isMaximized()
+    d.showNormal()
+    value = "Własne instrukcje bezpieczeństwa"
+    d.bezpieczenstwo.setPlainText(value)
+    for width, height in ((1366, 740), (1536, 820), (1920, 1000)):
+        d.resize(width, height)
+        for step in range(3):
+            if step == 1:
+                d.inna_lokalizacja.setChecked(True)
+            d.tabs.setCurrentIndex(step)
+            qapp.processEvents()
+            scroll = d.tabs.widget(step)
+            qtbot.waitUntil(lambda scroll=scroll: scroll.horizontalScrollBar().maximum() == 0)
+            qtbot.waitUntil(lambda scroll=scroll: scroll.verticalScrollBar().maximum() == 0)
+            assert d.bezpieczenstwo.toPlainText() == value
+            button = d.zastosuj if step == 2 else d.dalej
+            assert button.isVisibleTo(d)
+            qtbot.waitUntil(
+                lambda button=button: (
+                    button.width() > 0
+                    and d.rect().contains(button.mapTo(d, button.rect().bottomRight()))
+                )
+            )
+    d.reject()

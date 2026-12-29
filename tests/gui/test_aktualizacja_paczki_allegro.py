@@ -1,0 +1,294 @@
+"""Podgląd, zakres i potwierdzenie aktualizacji danymi paczki."""
+
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QMessageBox, QWidget
+
+from tests.gui.test_osadzone_przygotowanie import osadzone as osadzone
+from tests.integration.test_aktualizacja_paczki_allegro import aktualizacja as aktualizacja
+from vexlab.gui.aktualizacja_paczki_allegro import AktualizacjaPaczkiAllegro
+
+
+@pytest.fixture
+def dialog(qtbot, aktualizacja):
+    service, api, _, session, offer, _ = aktualizacja
+    parent = QWidget()
+    qtbot.addWidget(parent)
+    jobs = []
+    w = AktualizacjaPaczkiAllegro(
+        parent,
+        service,
+        session,
+        ((offer, "PLN", 7),),
+        lambda *args: jobs.append(args),
+        lambda: True,
+    )
+    w.show()
+    yield w, jobs, api
+    w.reject()
+
+
+def wykonaj(jobs):
+    task, done, failed = jobs.pop(0)
+    done(task())
+
+
+def preview(w, jobs):
+    w.pola["name"].setChecked(True)
+    w.dopasowanie()
+    wykonaj(jobs)
+    assert w.ident(0) == "123"
+    w.przygotuj()
+    wykonaj(jobs)
+
+
+def test_podglad_bez_zapisu_i_domyslne_anulowanie(dialog, monkeypatch):
+    w, jobs, api = dialog
+    assert not jobs and api.patches == 0
+    preview(w, jobs)
+    w.tabela.selectRow(0)
+    assert "Stary tytul motocykla" in w.szczegoly.toPlainText()
+    assert w.zapisz_przycisk.isEnabled() and api.patches == api.uploads == 0
+    seen = []
+    monkeypatch.setattr(
+        "vexlab.gui.aktualizacja_paczki_allegro.potwierdz_aktualizacje",
+        lambda *a: seen.append(a) or QMessageBox.StandardButton.No,
+    )
+    w.zapisz()
+    assert seen[-1][-1] == QMessageBox.StandardButton.No
+    assert not jobs and api.patches == 0
+
+
+def test_zatwierdzony_zapis_zaznaczonej_pozycji(dialog, monkeypatch):
+    w, jobs, api = dialog
+    preview(w, jobs)
+    monkeypatch.setattr(
+        "vexlab.gui.aktualizacja_paczki_allegro.potwierdz_aktualizacje",
+        lambda *a: QMessageBox.StandardButton.Yes,
+    )
+    w.zapisz()
+    assert w.trwa
+    w.reject()
+    assert w.isVisible()
+    wykonaj(jobs)
+    assert api.patches == 0  # Escape zatrzymał przed pierwszym żądaniem.
+    assert not w.trwa
+
+
+def test_sukces_nie_zostawia_aktywnego_przycisku_ponowienia(dialog, monkeypatch):
+    w, jobs, api = dialog
+    preview(w, jobs)
+    monkeypatch.setattr(
+        "vexlab.gui.aktualizacja_paczki_allegro.potwierdz_aktualizacje",
+        lambda *a: QMessageBox.StandardButton.Yes,
+    )
+    w.zapisz()
+    wykonaj(jobs)
+    assert api.patches == 1
+    assert w.tabela.item(0, 3).text() == "Zaktualizowano"
+    assert not w.zapisz_przycisk.isEnabled()
+    w.zapisz()
+    assert not jobs
+
+
+def test_zmiana_pol_lub_celu_uniewaznia_podglad(dialog):
+    w, jobs, api = dialog
+    preview(w, jobs)
+    w.cele[0].setEditText("456")
+    assert not w.plany and not w.zapisz_przycisk.isEnabled()
+    w.zapisz()
+    assert not jobs and api.patches == 0
+
+
+def test_odznaczona_pozycja_nie_trafia_do_zapisu(dialog):
+    w, jobs, api = dialog
+    preview(w, jobs)
+    w.tabela.item(0, 0).setCheckState(Qt.CheckState.Unchecked)
+    w.zapisz()
+    assert not jobs and api.patches == 0
+
+
+def test_niejednoznaczne_dopasowanie_wymaga_wyboru(dialog):
+    from dataclasses import replace
+
+    w, jobs, api = dialog
+    api.matches = (*api.matches, replace(api.matches[0], ident="456"))
+    w.dopasowanie()
+    wykonaj(jobs)
+    assert not w.ident(0)
+    w.przygotuj()
+    assert not jobs and not w.plany and api.patches == 0
+
+
+@pytest.mark.parametrize("dark", [True, False])
+def test_okno_miesci_akcje_w_obu_motywach(dialog, qtbot, qapp, dark):
+    from PySide6.QtCore import QPoint, QRect
+
+    from vexlab.gui.design_system import zastosuj_motyw
+    from vexlab.przypadki_uzycia.powloka import Motyw
+
+    w, jobs, api = dialog
+    zastosuj_motyw(qapp, Motyw.CIEMNY if dark else Motyw.JASNY)
+    w.showNormal()
+    for width, height in ((1366, 768), (900, 720), (1920, 1080)):
+        w.resize(width, height)
+        qapp.processEvents()
+        assert w.width() <= width and w.height() <= height
+        for button in (w.podglad, w.zapisz_przycisk, w.sprawdz_przycisk):
+            qtbot.waitUntil(
+                lambda b=button: w.rect().contains(QRect(b.mapTo(w, QPoint()), b.size()))
+            )
+    assert not jobs and api.patches == 0
+    zastosuj_motyw(qapp, Motyw.CIEMNY)
+
+
+def test_akcja_w_przygotowaniu_przekazuje_zaznaczony_zakres(osadzone, aktualizacja, monkeypatch):
+    from PySide6.QtCore import Signal
+    from PySide6.QtWidgets import QDialog
+
+    _, d, _, jobs, offers = osadzone
+    d.aktualizacja_paczki = aktualizacja[0]
+    d.tabela.selectRow(1)
+    received = []
+
+    class Preview(QDialog):
+        praca_zmieniona = Signal(bool)
+
+        def __init__(self, parent, service, session, data, run, current, **kwargs):
+            super().__init__(parent)
+            received.extend(data)
+
+        def exec(self):
+            self.praca_zmieniona.emit(True)
+            assert d.trwa
+            self.praca_zmieniona.emit(False)
+            return 0
+
+    monkeypatch.setattr("vexlab.gui.nowe_szkice_allegro.AktualizacjaPaczkiAllegro", Preview)
+    d.aktualizuj_z_paczki()
+    assert len(received) == 1 and received[0][0].sku == offers[1].sku
+    assert not jobs and not d.trwa
+
+
+def test_jeden_cel_dla_dwoch_pozycji_blokuje_podglad(dialog, qtbot, aktualizacja):
+    w, jobs, api = dialog
+    service, _, _, session, offer, _ = aktualizacja
+    second = AktualizacjaPaczkiAllegro(
+        w,
+        service,
+        session,
+        ((offer, "PLN", 1), (offer, "PLN", 2)),
+        lambda *args: jobs.append(args),
+        lambda: True,
+    )
+    second.pola["name"].setChecked(True)
+    second.cele[0].setEditText("123")
+    second.cele[1].setEditText("123")
+    second.przygotuj()
+    assert not jobs and not second.plany and api.patches == 0
+    second.reject()
+
+
+def test_klikniecie_nazwy_sku_zmienia_zaznaczenie(dialog, qtbot):
+    from PySide6.QtCore import QPoint
+
+    w, jobs, api = dialog
+    check = w.wybor[0]
+    qtbot.mouseClick(check, Qt.MouseButton.LeftButton, pos=QPoint(35, check.height() // 2))
+    assert w.wybrane() == ()
+    qtbot.mouseClick(check, Qt.MouseButton.LeftButton, pos=QPoint(35, check.height() // 2))
+    assert w.wybrane() == (0,)
+    assert not jobs and api.patches == 0
+
+
+def test_brak_dopasowania_nie_blokuje_pozostalych_ofert(dialog, aktualizacja, monkeypatch):
+    w, jobs, api = dialog
+    service, _, _, session, offer, _ = aktualizacja
+    second = AktualizacjaPaczkiAllegro(
+        w,
+        service,
+        session,
+        ((offer, "PLN", 1), (offer, "PLN", 2)),
+        lambda *args: jobs.append(args),
+        lambda: True,
+    )
+    second.pola["name"].setChecked(True)
+    second.cele[0].setEditText("123")
+    second.przygotuj()
+    wykonaj(jobs)
+    assert set(second.plany) == {0}
+    assert second.zapisz_przycisk.isEnabled()
+    assert "Gotowe do aktualizacji: 1" in second.podsumowanie.text()
+    seen = []
+    monkeypatch.setattr(
+        "vexlab.gui.aktualizacja_paczki_allegro.potwierdz_aktualizacje",
+        lambda *args: seen.append(args) or QMessageBox.StandardButton.Yes,
+    )
+    second.zapisz()
+    assert "Pominięte z zaznaczenia: 1" in seen[0][2]
+    wykonaj(jobs)
+    assert api.patches == 1
+    assert second.tabela.item(1, 3).text() == "Brak dopasowania"
+    second.reject()
+
+
+def test_tylko_dopasowane_oraz_odznaczanie_dzialaja(dialog):
+    w, jobs, api = dialog
+    w.zaznacz("dopasowane")
+    assert not w.wybrane()
+    w.cele[0].setEditText("123")
+    w.zaznacz("dopasowane")
+    assert w.wybrane() == (0,)
+    w.zaznacz("brak")
+    assert not w.wybrane()
+    assert not jobs and api.patches == 0
+
+
+def test_wizualny_podglad_ma_zdjecie_i_formatowany_opis(dialog):
+    import json
+
+    from PySide6.QtCore import QBuffer, QIODevice
+    from PySide6.QtGui import QColor, QImage
+
+    from vexlab.gui.podglad_oferty import ObrazPodgladu, TekstSekcji
+
+    w, jobs, api = dialog
+    buffer = QBuffer()
+    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+    picture = QImage(10, 10, QImage.Format.Format_ARGB32)
+    picture.fill(QColor("#3B82F6"))
+    picture.save(buffer, "PNG")
+    url = json.loads(api.current.dane)["images"][0]
+    w.obrazy.cache[url] = bytes(buffer.data())
+    preview(w, jobs)
+    assert w.widoki.currentIndex() == 1
+    assert any(not item.obraz.isNull() for item in w.podglad_po.findChildren(ObrazPodgladu))
+    assert any(item.toPlainText() == "Stary" for item in w.podglad_po.findChildren(TekstSekcji))
+    w.widoki.setCurrentIndex(0)
+    assert any(not item.obraz.isNull() for item in w.podglad_przed.findChildren(ObrazPodgladu))
+    assert not jobs and api.patches == 0
+
+
+def test_edytor_kodow_dostaje_sku_ean_i_dopasowane_id(dialog, monkeypatch):
+    from PySide6.QtWidgets import QDialog, QLabel
+
+    w, jobs, api = dialog
+    w.edycja = object()
+    w.cele[0].setEditText("123")
+    captured = []
+
+    class Codes(QDialog):
+        def __init__(self, parent, service, session, ids, run, current, dane_paczki):
+            super().__init__(parent)
+            self.info = QLabel(self)
+            captured.append((ids, dane_paczki))
+
+        def exec(self):
+            assert w.trwa
+            return 0
+
+    monkeypatch.setattr("vexlab.gui.aktualizacja_paczki_allegro.EdycjaOfertAllegro", Codes)
+    w.edytuj_kody()
+    offer = w.dane[0][0]
+    assert captured == [(("123",), {"123": (offer.sku, offer.ean)})]
+    assert not w.trwa and not jobs and api.patches == 0

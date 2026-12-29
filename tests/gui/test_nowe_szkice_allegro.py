@@ -45,11 +45,13 @@ def test_plan_wymaga_potwierdzenia_z_domyslnym_nie(qtbot, nowe_szkice_fixture, m
         potwierdzenia.append(args)
         return QMessageBox.StandardButton.No
 
-    monkeypatch.setattr(QMessageBox, "question", odmowa)
+    monkeypatch.setattr("vexlab.gui.nowe_szkice_allegro.potwierdz_szkice", odmowa)
     w.tworz()
     assert len(jobs) == 1 and potwierdzenia[-1][-1] == QMessageBox.StandardButton.No
     assert "INACTIVE" in potwierdzenia[-1][2] and "testowy" in potwierdzenia[-1][2]
-    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.StandardButton.Yes)
+    monkeypatch.setattr(
+        "vexlab.gui.nowe_szkice_allegro.potwierdz_szkice", lambda *a: QMessageBox.StandardButton.Yes
+    )
     w.tworz()
     wykonaj(jobs)
     assert w.wyniki[0].stan == "Utworzono szkic" and w.eksport.isEnabled()
@@ -210,6 +212,7 @@ def test_katalog_jest_czytany_poza_watkiem_gui(qtbot, nowe_szkice_fixture):
 def test_nowy_produkt_kategoria_i_wspolne_parametry_bez_nadpisywania_cen(
     qtbot, qapp, nowe_produkty_fixture, monkeypatch, motyw
 ):
+    nowe_produkty_fixture[1].znajdz_produkty = lambda *a: ()
     from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QPushButton
 
     from vexlab.gui.design_system import zastosuj_motyw
@@ -277,7 +280,8 @@ def test_nowy_produkt_kategoria_i_wspolne_parametry_bez_nadpisywania_cen(
     assert [dict(p.ustawienia.wartosci)["kod"] for p in w.plany] == [o.sku, "DRUGI"]
     potwierdzenia = []
     monkeypatch.setattr(
-        QMessageBox, "question", lambda *a: potwierdzenia.append(a) or QMessageBox.StandardButton.No
+        "vexlab.gui.nowe_szkice_allegro.potwierdz_szkice",
+        lambda *a: potwierdzenia.append(a) or QMessageBox.StandardButton.No,
     )
     w.tworz()
     assert "NOWYCH PRODUKTÓW" in potwierdzenia[0][2]
@@ -287,6 +291,7 @@ def test_nowy_produkt_kategoria_i_wspolne_parametry_bez_nadpisywania_cen(
 
 
 def test_zbiorowa_kategoria_nie_nadpisuje_dopasowanego_produktu(qtbot, nowe_produkty_fixture):
+    nowe_produkty_fixture[1].znajdz_produkty = lambda *a: ()
     o = nowe_produkty_fixture[4]
     w, jobs = panel(qtbot, nowe_produkty_fixture, (o, replace(o, sku="INNY")))
     w.ustawienia[1] = replace(
@@ -423,14 +428,14 @@ def test_sprawdzanie_i_ponowna_kontrola_przed_wysylka_blokuja_duplikat(qtbot, no
     wykonaj(jobs)
     w.sprawdz_duplikaty()
     wykonaj(jobs)
-    assert w.tabela.item(0, 4).text() == "Już na Allegro"
+    assert w.tabela.item(0, 4).text() == "Opublikowane"
     assert w.tabela.item(0, 5).text() == "999"
     assert "Aktywna" in w.wyniki[0].komunikat
     assert not w.utworz_przycisk.isEnabled()
     w.wyslij(False)
     wykonaj(jobs)
     assert "POST" not in api.calls and "zdjecie" not in api.calls
-    assert w.wyniki[0].stan == "Już na Allegro"
+    assert w.wyniki[0].stan == "Opublikowane"
 
 
 def test_blad_sprawdzania_konta_blokuje_wysylke(qtbot, nowe_szkice_fixture):

@@ -28,9 +28,15 @@ def test_reczny_producent_automatyczny_produkt_i_powiazanie_po_potwierdzeniu(
     assert "producenta" in d.info_katalogu.text() and "POST" not in api.calls
     d.producent_lokalny.setEditText("Producent użytkownika")
     monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.StandardButton.No)
+    monkeypatch.setattr(
+        "vexlab.gui.nowe_szkice_allegro.potwierdz_szkice", lambda *a: QMessageBox.StandardButton.No
+    )
     d.tworz()
     assert not KatalogProduktow(repo, repo).wyszukaj() and local.producenci() == ()
     monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.StandardButton.Yes)
+    monkeypatch.setattr(
+        "vexlab.gui.nowe_szkice_allegro.potwierdz_szkice", lambda *a: QMessageBox.StandardButton.Yes
+    )
     d.tworz()
     wykonaj(jobs)
     rows = KatalogProduktow(repo, repo).wyszukaj()
@@ -157,6 +163,7 @@ def test_wylaczenie_zapisu_paczki_pozwala_wyslac_bez_producenta_lokalnego(
         return QMessageBox.StandardButton.Yes
 
     monkeypatch.setattr(QMessageBox, "question", potwierdz)
+    monkeypatch.setattr("vexlab.gui.nowe_szkice_allegro.potwierdz_szkice", potwierdz)
     d.tworz()
     wykonaj(jobs)
     assert api.calls.count("POST") == 1
@@ -201,6 +208,10 @@ def test_awaria_bazy_potem_jawne_wylaczenie_zapisu_pozwala_wyslac(
     assert d.zapis_lokalny.isChecked()
     d.zapis_lokalny.setChecked(False)
     monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.StandardButton.Yes)
+    monkeypatch.setattr(
+        "vexlab.gui.nowe_szkice_allegro.potwierdz_szkice",
+        lambda *args: QMessageBox.StandardButton.Yes,
+    )
     d.tworz()
     wykonaj(jobs)
     assert api.calls.count("POST") == 1

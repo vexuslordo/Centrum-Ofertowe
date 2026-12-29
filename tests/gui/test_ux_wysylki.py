@@ -13,6 +13,7 @@ osadzone = przygotowanie.osadzone
 def test_potwierdzenie_liczy_tylko_nowe_szkice_w_wybranym_zakresie(
     qtbot, nowe_produkty_fixture, monkeypatch
 ):
+    nowe_produkty_fixture[1].znajdz_produkty = lambda *a: ()
     offer = nowe_produkty_fixture[4]
     d, jobs = panel(qtbot, nowe_produkty_fixture, (offer, replace(offer, sku="DRUGI")))
     d.przygotuj()
@@ -24,8 +25,7 @@ def test_potwierdzenie_liczy_tylko_nowe_szkice_w_wybranym_zakresie(
     d.zaznacz_widoczne()
     asked = []
     monkeypatch.setattr(
-        QMessageBox,
-        "question",
+        "vexlab.gui.nowe_szkice_allegro.potwierdz_szkice",
         lambda *args: asked.append(args[2]) or QMessageBox.StandardButton.No,
     )
     before = list(nowe_produkty_fixture[1].calls)
@@ -131,8 +131,7 @@ def test_potwierdzenie_wyjasnia_osobny_etap_przelicznika(qtbot, nowe_szkice_fixt
     d.plany = (replace(d.plany[0], ustawienia=replace(d.plany[0].ustawienia, przelicznik=rule)),)
     asked = []
     monkeypatch.setattr(
-        QMessageBox,
-        "question",
+        "vexlab.gui.nowe_szkice_allegro.potwierdz_szkice",
         lambda *args: asked.append(args[2]) or QMessageBox.StandardButton.No,
     )
     d.tworz()

@@ -114,7 +114,7 @@ class KartaParametru(QFrame):
         self.odswiez()
 
     def _uloz(self) -> None:
-        cols = 2 if self.width() >= 660 else 1
+        cols = 2 if self.width() >= 500 else 1
         if cols != self._cols:
             self._cols = cols
             self.main.addWidget(self.opis, 0, 0)
@@ -200,6 +200,7 @@ class WidokParametrowSzkicu(QWidget):
         header = QHBoxLayout()
         header.setSpacing(18)
         image = QLabel()
+        self.zdjecie = image
         image.setObjectName("zdjecieParametrow")
         image.setFixedSize(88, 88)
         image.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -239,6 +240,8 @@ class WidokParametrowSzkicu(QWidget):
         info_icon.setPixmap(ikona_konfiguracji("info").pixmap(26, 26))
         info_box.addWidget(info_icon)
         info_box.addWidget(info, 1)
+        self.info_panel = info_panel
+        self.setToolTip(info.text())
         header.addWidget(info_panel, 2)
         self.glowny.addLayout(header)
         self.globalne = QVBoxLayout()
@@ -249,10 +252,12 @@ class WidokParametrowSzkicu(QWidget):
         self.tabs.setMinimumWidth(0)
         self.required_host = QWidget()
         self.required_host.setObjectName("trescParametrowPremium")
-        self.required = QVBoxLayout(self.required_host)
+        self.required = QGridLayout(self.required_host)
         self.required.setContentsMargins(0, 4, 0, 4)
         self.required.setSpacing(10)
-        self.required.addStretch(1)
+        self.required.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.wymagane_karty: list[KartaParametru] = []
+        self._uklad_wymaganych: tuple[int, int] | None = None
         self.optional_host = QWidget()
         self.optional_host.setObjectName("trescParametrowPremium")
         self.optional_host.setMinimumWidth(0)
@@ -270,6 +275,7 @@ class WidokParametrowSzkicu(QWidget):
         self.karty: list[KartaParametru] = []
         self.liczniki = [0, 0]
         self._uklad_grup: tuple[int, int] | None = None
+        self._zwarty: bool | None = None
         panel = QFrame()
         panel.setObjectName("zakresParametrowPremium")
         panel_box = QHBoxLayout(panel)
@@ -327,7 +333,8 @@ class WidokParametrowSzkicu(QWidget):
         karta = KartaParametru(nazwa, wymagany, pole, check)
         self.karty.append(karta)
         if wymagany or not licz:
-            self.required.insertWidget(self.required.count() - 1, karta)
+            self.wymagane_karty.append(karta)
+            self._uloz_wymagane()
         else:
             group = grupa_parametru(nazwa)
             if group not in self.grupy:
@@ -340,8 +347,43 @@ class WidokParametrowSzkicu(QWidget):
             self.tabs.setTabText(i, f"{title}  {self.liczniki[i]}")
         return karta.form
 
+    def _kolumny(self) -> int:
+        width = self.tabs.contentsRect().width() - 32
+        return 3 if width >= 1700 else 2 if width >= 1080 else 1
+
+    def _uloz_wymagane(self) -> None:
+        cols = self._kolumny()
+        key = (cols, len(self.wymagane_karty))
+        if self._uklad_wymaganych == key:
+            return
+        self._uklad_wymaganych = key
+        for i, card in enumerate(self.wymagane_karty):
+            self.required.addWidget(card, i // cols, i % cols, Qt.AlignmentFlag.AlignTop)
+        for col in range(3):
+            self.required.setColumnStretch(col, 1 if col < cols else 0)
+
+    def _dopasuj(self) -> None:
+        self._uloz_wymagane()
+        self._uloz_grupy()
+        compact = self.height() < 850
+        self.info_panel.setVisible(self.width() >= 1050 and not compact)
+        self.zdjecie.setFixedSize(60 if compact else 88, 60 if compact else 88)
+        if compact != self._zwarty:
+            self._zwarty = compact
+            self.glowny.setContentsMargins(
+                12 if compact else 20,
+                10 if compact else 18,
+                12 if compact else 20,
+                10 if compact else 18,
+            )
+            self.glowny.setSpacing(6 if compact else 12)
+            for card in self.karty:
+                card.glowny.setContentsMargins(12, 8 if compact else 14, 12, 8 if compact else 14)
+                card.glowny.setSpacing(6 if compact else 10)
+            self._motyw()
+
     def _uloz_grupy(self) -> None:
-        cols = 2 if self.width() >= 1080 else 1
+        cols = self._kolumny()
         key = (cols, len(self.grupy))
         if self._uklad_grup == key:
             return
@@ -358,8 +400,8 @@ class WidokParametrowSzkicu(QWidget):
         groups = sorted(self.grupy.values(), key=lambda g: order.index(g.title))
         for i, group in enumerate(groups):
             self.optional.addWidget(group, i // cols, i % cols, Qt.AlignmentFlag.AlignTop)
-        self.optional.setColumnStretch(0, 1)
-        self.optional.setColumnStretch(1, 1 if cols == 2 else 0)
+        for col in range(3):
+            self.optional.setColumnStretch(col, 1 if col < cols else 0)
         self.optional.setRowStretch((len(self.grupy) + cols - 1) // cols, 1)
 
     def zrodlo(self, pole: QComboBox | QLineEdit, source: QComboBox) -> None:
@@ -385,7 +427,7 @@ class WidokParametrowSzkicu(QWidget):
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         if hasattr(self, "grupy"):
-            QTimer.singleShot(0, self, self._uloz_grupy)
+            QTimer.singleShot(0, self, self._dopasuj)
 
     def _motyw(self) -> None:
         if self._styl_w_trakcie:
@@ -398,6 +440,7 @@ class WidokParametrowSzkicu(QWidget):
                 if dark
                 else ("#F2F6FC", "#FFFFFF", "#F7FAFF", "#D3DFED", "#172235", "#526580", "#1764BB")
             )
+            padding = 6 if self._zwarty else 9
             style = f"""
 QWidget#parametrySzkicuPremium,
 QWidget#parametrySzkicuPremium QWidget#trescParametrowPremium {{background:{bg};}}
@@ -426,7 +469,7 @@ QWidget#parametrySzkicuPremium QTabBar::tab:selected {{color:{blue};
 background:{card};border-bottom:3px solid #3B82F6;}}
 QWidget#parametrySzkicuPremium QLineEdit,
 QWidget#parametrySzkicuPremium QComboBox {{background:{card};color:{text};
-border:1px solid {line};border-radius:9px;padding:9px;min-height:20px;}}
+border:1px solid {line};border-radius:9px;padding:{padding}px;min-height:20px;}}
 QWidget#parametrySzkicuPremium QLineEdit:focus,
 QWidget#parametrySzkicuPremium QComboBox:focus {{border:2px solid #3B82F6;}}
 QWidget#parametrySzkicuPremium QPushButton {{background:{card};color:{text};

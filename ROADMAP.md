@@ -1487,3 +1487,9 @@ PrestaShop i Subiekt pozostają odłożone zgodnie z dotychczasowymi ustaleniami
 0.99.2 — rozszerzenie w tym samym zadaniu: menu PPM dla jednego lub dowolnej liczby zaznaczonych produktów, zachowane checkboxy i uchwycony zakres. Odczyt wyników, kontrola blokad i szczegóły tylko wybranego zestawu. [ADR-127](docs/adr/ADR-127-zakres-sprawdzania-wynikow.md).
 
 0.100 (04.12.2026): właściciel zlecił przebudowę GPSR/dostawy/warunków według pierwszego screena oraz usunięcie zieleni. Stepper i panel pól, karty, licznik 5000 i wstawki, sesyjny punkt roboczy dla wybranego zakresu; istniejąca walidacja i szablony zachowane. Schematy13/1/1 bez zmian. [ADR-128](docs/adr/ADR-128-kreator-gpsr-premium.md), [opis](docs/PRZYROST_0_100.md).
+
+## Wymaganie na później — PrestaShop / X13: lista motocykli (2026-12-10)
+
+Dyspozycja właściciela: podczas integracji PrestaShop umożliwić dodanie listy motocykli do X13, aby uzupełnić aktualnie znajdującą się tam listę o nowe pozycje. Zachować istniejące pozycje; aktualizacja ma rozszerzać listę, zamiast ją zastępować.
+
+Status: zapisane do przyszłego wdrożenia, bez implementacji i bez nowego wydania. Przed implementacją ustalić używany moduł i wersję X13, strukturę listy motocykli, format danych wejściowych i dostępny sposób aktualizacji. Uzgodnić identyfikację istniejących pozycji, aby ponowne dodanie listy nie tworzyło duplikatów. Nie zakładać konkretnego API ani bezpośredniego zapisu do bazy sklepu.

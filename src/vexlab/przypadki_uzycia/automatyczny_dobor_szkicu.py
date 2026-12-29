@@ -56,6 +56,8 @@ class AutomatycznyDoborSzkicu:
         )
 
     def przygotuj(self, s: SesjaAllegro, o: OfertaPodglad, u: UstawieniaSzkicu) -> PlanNowegoSzkicu:
+        if u.produkt and not u.nowy:
+            return self.serwis.przygotuj(s, o, u)
         if self.serwis.rejestr.odczytaj(self.serwis.klucz(s, o.sku)) is not None:
             return self.serwis.przygotuj(s, o, replace(u, automatyczny=False))
         try:
@@ -76,7 +78,7 @@ class AutomatycznyDoborSzkicu:
                 raise
             return PlanNowegoSzkicu(
                 o,
-                replace(u, automatyczny=True),
+                replace(u, automatyczny=True, nowy=True, kategoria="", wartosci=(), zrodla=()),
                 s.konto.id,
                 s.srodowisko.value,
                 self.serwis.czas.teraz(),
@@ -84,8 +86,30 @@ class AutomatycznyDoborSzkicu:
                 (str(exc),),
             )
 
+    def przygotuj_reczny(
+        self, s: SesjaAllegro, o: OfertaPodglad, u: UstawieniaSzkicu
+    ) -> PlanNowegoSzkicu:
+        self.serwis._sesja(s)
+        if (
+            not u.nowy
+            or u.pomin_ean
+            or self.serwis.rejestr.odczytaj(self.serwis.klucz(s, o.sku)) is not None
+        ):
+            return self.serwis.przygotuj(s, o, u)
+        try:
+            product = self._istniejacy(s, o)
+            if product is not None:
+                return self.serwis.przygotuj(s, o, self._ustawienia(u, product, False))
+        except BladAllegro as exc:
+            if exc.kod in {"AUTORYZACJA", "UPRAWNIENIA", "WYGASLA", "LIMIT", "SIEC"}:
+                raise
+            return PlanNowegoSzkicu(
+                o, u, s.konto.id, s.srodowisko.value, self.serwis.czas.teraz(), None, (str(exc),)
+            )
+        return self.serwis.przygotuj(s, o, u)
+
     def istniejacy_przed_zapisem(self, s: SesjaAllegro, p: PlanNowegoSzkicu) -> PlanNowegoSzkicu:
-        if not p.ustawienia.automatyczny or not p.ustawienia.nowy or p.ustawienia.pomin_ean:
+        if not p.ustawienia.nowy or p.ustawienia.pomin_ean:
             return p
         # Rejestr ma pierwszeństwo: żadnego zmieniania planu niepewnego POST.
         if self.serwis.rejestr.odczytaj(self.serwis.klucz(s, p.oferta.sku)) is not None:

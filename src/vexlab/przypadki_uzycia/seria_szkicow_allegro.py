@@ -147,7 +147,6 @@ class WyslijSerieSzkicow:
                 if (
                     exc.kod != "ODRZUCONO"
                     or not re.search(r"\bHTTP\s+422\b", str(exc))
-                    or not p.ustawienia.automatyczny
                     or not p.ustawienia.nowy
                     or o.stop()
                 ):

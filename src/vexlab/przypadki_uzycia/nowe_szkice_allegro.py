@@ -871,6 +871,23 @@ class NoweSzkiceAllegro:
             raise BladAllegro("ODPOWIEDZ", "Brak prawidłowego ID utworzonego szkicu.")
         if proba.ident and ident != proba.ident:
             raise BladAllegro("KONFLIKT", "Odczytano inne ID oferty. Zachowano blokadę ponowienia.")
+        publication, external = d.get("publication"), d.get("external")
+        if isinstance(publication, dict) and publication.get("status") == "ACTIVE":
+            if (
+                not proba.ident
+                or not isinstance(external, dict)
+                or external.get("id") != p.oferta.sku.strip()
+            ):
+                raise BladAllegro(
+                    "KONFLIKT", "Nie potwierdzono tożsamości opublikowanej oferty. Nie ponawiaj."
+                )
+            return WynikTworzenia(
+                p.oferta.sku,
+                "Opublikowane",
+                "Allegro potwierdziło ACTIVE dla zapisanego ID oferty i SKU. "
+                "Oferta jest opublikowana; nie zostanie utworzona ponownie.",
+                ident,
+            )
         parametry = d.get("parameters", [])
         if not isinstance(parametry, list):
             raise BladAllegro("ODPOWIEDZ", "Brak prawidłowych parametrów odczytanej oferty.")

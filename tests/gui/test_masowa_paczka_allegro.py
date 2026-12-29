@@ -47,6 +47,7 @@ def test_edycja_wybranego_zakresu_z_podgladem_i_ilosciami(qtbot, nowe_szkice_fix
 
 
 def test_wspolne_parametry_tylko_zaznaczone_i_zmieniane(qtbot, nowe_produkty_fixture, monkeypatch):
+    nowe_produkty_fixture[1].znajdz_produkty = lambda *a: ()
     o = nowe_produkty_fixture[4]
     w, jobs = panel(qtbot, nowe_produkty_fixture, (o, replace(o, sku="2"), replace(o, sku="3")))
     w.przygotuj()
@@ -89,6 +90,7 @@ def test_wysylka_wylacznie_zaznaczonych_i_filtr_nie_wybiera_ukrytych(qtbot, nowe
 def test_numer_katalogowy_ma_widoczny_wybor_recznie_lub_osobno_z_paczki(
     qtbot, nowe_produkty_fixture, monkeypatch, z_paczki
 ):
+    nowe_produkty_fixture[1].znajdz_produkty = lambda *a: ()
     from PySide6.QtWidgets import QComboBox, QLineEdit
 
     o = nowe_produkty_fixture[4]

@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QMenu,
@@ -35,6 +36,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from vexlab.gui.aktualizacja_paczki_allegro import AktualizacjaPaczkiAllegro
 from vexlab.gui.dane_edycji_szkicow import (
     DaneEdycjiSzkicu,
     KluczMetadanych,
@@ -51,16 +53,20 @@ from vexlab.gui.podglad_wysylki import PodgladWysylki, podglad_planow
 from vexlab.gui.pomoc_wysylki_allegro import PomocWysylki, pomoc_wysylki
 from vexlab.gui.pomoc_wysylki_allegro import wskazowka_wyniku as wskazowka_wyniku
 from vexlab.gui.ponowienie_szkicow_allegro import PodgladNowychProb
+from vexlab.gui.potwierdzenie_szkicow import potwierdz_szkice
 from vexlab.gui.prezentacja_wysylki import STANY_DO_SPRAWDZENIA, licz_wyniki, opis_etapu
 from vexlab.gui.producenci import Uruchom
+from vexlab.gui.propozycje_kategorii_paczki import sprawdz_propozycje
 from vexlab.gui.przelicznik_cen_allegro import WyborPrzelicznika
 from vexlab.gui.sterowanie_rabatami import RabatyPrzygotowania
 from vexlab.gui.szablony_ofert import WyborSzablonu
 from vexlab.gui.szczegoly_wysylki import SzczegolyWysylki
 from vexlab.gui.tekst_podgladu import etykieta
+from vexlab.gui.ustawienia_ofert_premium import WidokUstawienOfert
 from vexlab.gui.ustawienia_sprzedazy_allegro import DaneSprzedazyAllegro
 from vexlab.gui.vat_allegro import VATAllegro
 from vexlab.gui.wybor_kategorii_allegro import WyborKategoriiAllegro
+from vexlab.przypadki_uzycia.aktualizacja_paczki_allegro import AktualizujPaczkeAllegro
 from vexlab.przypadki_uzycia.allegro import BladAllegro, SesjaAllegro
 from vexlab.przypadki_uzycia.automatyczny_dobor_szkicu import AutomatycznyDoborSzkicu
 from vexlab.przypadki_uzycia.duplikaty_allegro import (
@@ -68,8 +74,10 @@ from vexlab.przypadki_uzycia.duplikaty_allegro import (
     SprawdzDuplikatyAllegro,
     opis_duplikatow,
 )
+from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro
 from vexlab.przypadki_uzycia.edycja_paczki_allegro import zmien_parametry
 from vexlab.przypadki_uzycia.katalog_uzytkownika import KatalogUzytkownika
+from vexlab.przypadki_uzycia.kategorie_paczki_allegro import DoborKategorii, dobierz_kategorie
 from vexlab.przypadki_uzycia.nowe_szkice_allegro import (
     USTAWIENIA_DO_SPRAWDZENIA,
     KategoriaSzkicu,
@@ -163,8 +171,12 @@ class DialogNowychSzkicow(QDialog):
         polacz_presta: PolaczPresta | None = None,
         raport_wysylki: EksportujWynikiSzkicow | None = None,
         raport_rabatow: EksportujRaportRabatow | None = None,
+        aktualizacja_paczki: AktualizujPaczkeAllegro | None = None,
+        edycja_paczki: EdytujOfertyAllegro | None = None,
     ) -> None:
         super().__init__(parent)
+        self.aktualizacja_paczki = aktualizacja_paczki
+        self.edycja_paczki = edycja_paczki
         self.raport_wysylki = raport_wysylki
         self.raport_rabatow = raport_rabatow
         self.serwis, self.sesja, self.oferty, self.uruchom = serwis, sesja, oferty, uruchom
@@ -181,6 +193,8 @@ class DialogNowychSzkicow(QDialog):
         self.ilosci: dict[int, int] = {}
         self.ustawienia: dict[int, UstawieniaSzkicu] = {}
         self._reczne_dopasowania: set[int] = set()
+        self._odrzucone_kategorie: set[int] = set()
+        self.nazwy_kategorii: dict[str, str] = {}
         self.trwa = self.nieaktualny = False
         self._potwierdzenie_ustawien = False
         self.rabaty = RabatyPrzygotowania(self)
@@ -216,11 +230,15 @@ class DialogNowychSzkicow(QDialog):
         self.opis_konta = konto
         konto.setObjectName("opis")
         layout.addWidget(konto)
-        self.automatyczny_dobor = QCheckBox("Automatyczny dobór produktu i kategorii")
+        self.automatyczny_dobor = QCheckBox(
+            "Kategorie Allegro automatycznie dla każdego produktu paczki"
+        )
         self.automatyczny_dobor.setChecked(True)
         self.automatyczny_dobor.setToolTip(
             "Przy końcowym przygotowaniu: jeden produkt po EAN albo nowy produkt w jednej "
-            "sugerowanej kategorii. Ręczne wybory mają pierwszeństwo. Niejednoznaczne pozycje "
+            "sugerowanej kategorii. Przy włączonym automacie wcześniejsza wspólna kategoria "
+            "nie jest narzucana pozostałym produktom. Wyłącz automat, aby użyć ręcznych kategorii. "
+            "Ręcznie wybrany produkt katalogowy ma pierwszeństwo. Niejednoznaczne pozycje "
             "trafią do poprawy; pozostałe mogą być wysłane. Bez automatycznej publikacji."
         )
         self.kompletny = QCheckBox("Przygotuj komplet danych do publikacji")
@@ -404,6 +422,14 @@ class DialogNowychSzkicow(QDialog):
             self.akcje_dodatkowe.append((action, button))
             button.setParent(self)
             button.hide()
+        self.aktualizacja_paczki_akcja = self.menu_dzialan.addAction(
+            "Aktualizuj istniejące oferty z paczki…"
+        )
+        self.aktualizacja_paczki_akcja.triggered.connect(self.aktualizuj_z_paczki)
+        self.kategorie_paczki_akcja = self.menu_dzialan.addAction(
+            "Dobierz kategorie przez Allegro…"
+        )
+        self.kategorie_paczki_akcja.triggered.connect(self.dobierz_kategorie_paczki)
         self.menu_dzialan.addSeparator()
         self.nowa_proba_akcja = self.menu_dzialan.addAction("Sprawdź blokadę i ponów…")
         self.nowa_proba_akcja.triggered.connect(self.sprawdz_blokade)
@@ -531,7 +557,7 @@ class DialogNowychSzkicow(QDialog):
         self.sprzedaz_przycisk.clicked.connect(self.ustaw_sprzedaz)
         self.vat_przycisk.clicked.connect(self.ustaw_vat)
         self.kompletny.toggled.connect(self.uniewaznij)
-        self.automatyczny_dobor.toggled.connect(self.uniewaznij)
+        self.automatyczny_dobor.toggled.connect(self._zmien_tryb_doboru)
         self.nowy_przycisk.clicked.connect(self.nowy_produkt)
         self.uzupelnij_przycisk.clicked.connect(self.uzupelnij)
         self.utworz_przycisk.clicked.connect(self.tworz)
@@ -657,7 +683,51 @@ class DialogNowychSzkicow(QDialog):
             box.addWidget(image, 0, Qt.AlignmentFlag.AlignCenter)
             self.tabela.setCellWidget(row, 7, host)
 
+    def aktualizuj_z_paczki(self) -> None:
+        if self.aktualizacja_paczki is None or self.trwa or self.nieaktualny:
+            self.info.setText("Aktualizacja wymaga aktywnej integracji Allegro.")
+            return
+        rows = self.wybrane() or tuple(
+            i for i in range(len(self.oferty)) if not self.tabela.isRowHidden(i)
+        )
+        if not rows:
+            return
+        data = tuple(
+            (
+                replace(self.oferty[i], cena=self._ustawienia(i).cena or self.oferty[i].cena),
+                self._ustawienia(i).waluta,
+                self._ustawienia(i).ilosc,
+            )
+            for i in rows
+        )
+        dialog = AktualizacjaPaczkiAllegro(
+            self,
+            self.aktualizacja_paczki,
+            self.sesja,
+            data,
+            self.uruchom,
+            lambda: not self.nieaktualny and not self.stop.is_set(),
+            zdjecia=self.obrazy.serwis,
+            edycja=self.edycja_paczki,
+        )
+
+        def busy(value: bool) -> None:
+            self.etap_postepu = "Aktualizacja ofert z paczki"
+            self.trwa = value
+            if value:
+                self.stop.clear()
+            self.praca_zmieniona.emit(value, "Aktualizacja ofert z paczki")
+            self._przyciski()
+
+        dialog.praca_zmieniona.connect(busy)
+        dialog.exec()
+        dialog.deleteLater()
+
     def _menu_dzialan(self) -> None:
+        self.kategorie_paczki_akcja.setEnabled(not self.trwa and not self.nieaktualny)
+        self.aktualizacja_paczki_akcja.setEnabled(
+            self.aktualizacja_paczki is not None and not self.trwa and not self.nieaktualny
+        )
         self.nowa_proba_akcja.setEnabled(
             not self.trwa and not self.nieaktualny and bool(self.plany)
         )
@@ -848,6 +918,7 @@ class DialogNowychSzkicow(QDialog):
                         "Szkic do poprawy",
                         USTAWIENIA_DO_SPRAWDZENIA,
                         "Już na Allegro",
+                        "Opublikowane",
                     }
                 )
             )
@@ -1236,7 +1307,7 @@ class DialogNowychSzkicow(QDialog):
                 self.ustawienia[i] = replace(self._ustawienia(i), vat=d.wynik)
             self._uniewaznij_wiersze(rows)
 
-    def ustaw_sprzedaz(self) -> None:
+    def ustaw_sprzedaz(self, krok: int = 0) -> None:
         if self.trwa or self.nieaktualny:
             return
         rows = self.wybrane() or tuple(
@@ -1261,6 +1332,7 @@ class DialogNowychSzkicow(QDialog):
             szablony_ofert=self.szablony_ofert,
             zapisz_roboczo=lambda value: self._robocze_sprzedazy.__setitem__(key, value),
         )
+        d.tabs.setCurrentIndex(max(0, min(2, krok)))
         if d.exec() == QDialog.DialogCode.Accepted and d.wynik and not self.nieaktualny:
             self._robocze_sprzedazy.pop(key, None)
             for row in rows:
@@ -1332,6 +1404,7 @@ class DialogNowychSzkicow(QDialog):
                         "Utworzono szkic",
                         "Szkic kompletny",
                         "Już na Allegro",
+                        "Opublikowane",
                     }
                 ),
                 visible[0][0] if visible else -1,
@@ -1667,7 +1740,9 @@ class DialogNowychSzkicow(QDialog):
                 self._komorka(i, 0).setText(offer.sku)
                 self._komorka(i, 1).setText(offer.tytul)
                 self._komorka(i, 2).setText(
-                    "Nowy produkt" if self._ustawienia(i).nowy else "Do sprawdzenia"
+                    ("Kategoria " + self._ustawienia(i).kategoria)
+                    if self._ustawienia(i).nowy
+                    else "Do sprawdzenia"
                 )
                 self._komorka(i, 3).setText(self._ustawienia(i).cena or offer.cena)
                 self._komorka(i, 6).setText(str(self._ustawienia(i).ilosc))
@@ -1733,13 +1808,23 @@ class DialogNowychSzkicow(QDialog):
 
         self.uruchom(funkcja, gotowe, blad)
 
+    def _zmien_tryb_doboru(self, enabled: bool) -> None:
+        if enabled:
+            self._odrzucone_kategorie.clear()
+        self.uniewaznij()
+
     def _ustawienia(self, i: int) -> UstawieniaSzkicu:
         return replace(
             self.ustawienia.get(i, UstawieniaSzkicu("", 1)),
             waluta=str(self.waluta.currentData()),
             ilosc=self.ilosci.get(i, self.ilosc.value()),
             gotowosc=self.kompletny.isChecked(),
-            automatyczny=self.automatyczny_dobor.isChecked() and i not in self._reczne_dopasowania,
+            automatyczny=self.automatyczny_dobor.isChecked()
+            and i not in self._odrzucone_kategorie
+            and (
+                i not in self._reczne_dopasowania
+                or not self.ustawienia.get(i, UstawieniaSzkicu("", 1)).produkt
+            ),
         )
 
     def przygotuj(self) -> None:
@@ -1772,7 +1857,7 @@ class DialogNowychSzkicow(QDialog):
                 p = (
                     AutomatycznyDoborSzkicu(self.serwis).przygotuj(self.sesja, o, u)
                     if u.automatyczny
-                    else self.serwis.przygotuj(self.sesja, o, u)
+                    else AutomatycznyDoborSzkicu(self.serwis).przygotuj_reczny(self.sesja, o, u)
                 )
                 if duplikaty[o.sku.strip().casefold()] > 1:
                     p = replace(
@@ -1914,7 +1999,14 @@ class DialogNowychSzkicow(QDialog):
         d = QDialog(self)
         d.setWindowTitle("Wybierz istniejący produkt z Katalogu Allegro")
         d.resize(700, 240)
-        layout = QVBoxLayout(d)
+        widok = WidokUstawienOfert(
+            d,
+            "Produkt z katalogu Allegro",
+            "Wyszukaj produkt po EAN lub nazwie i wybierz właściwy wynik.",
+            "1 oferta",
+            wysokosc=560,
+        )
+        layout = widok.sekcja("Wyszukaj produkt", "search")
         fraza = QLineEdit(self.oferty[i].ean or self.oferty[i].tytul)
         fraza.setAccessibleName("EAN lub nazwa produktu Allegro")
         search = QPushButton("Szukaj w Katalogu Allegro")
@@ -1927,8 +2019,14 @@ class DialogNowychSzkicow(QDialog):
         buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Wybierz")
         buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Anuluj")
         buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
-        for widget in (fraza, search, wybor, info, buttons):
-            layout.addWidget(widget)
+        layout.addWidget(etykieta("EAN lub nazwa produktu"))
+        layout.addWidget(fraza)
+        layout.addWidget(search)
+        wyniki = widok.sekcja("Wybierz produkt", "package")
+        wyniki.addWidget(etykieta("Wyniki wyszukiwania w katalogu Allegro"))
+        wyniki.addWidget(wybor)
+        wyniki.addWidget(info)
+        widok.stopka(buttons)
 
         def szukaj() -> None:
             query = fraza.text().strip()
@@ -1997,6 +2095,80 @@ class DialogNowychSzkicow(QDialog):
                 "Uzupełnij parametry kategorii. Oferty nie zostały wysłane."
             )
 
+    def dobierz_kategorie_paczki(self) -> None:
+        if self.trwa or self.nieaktualny:
+            return
+        rows = self.wybrane() or tuple(
+            i for i in range(len(self.oferty)) if not self.tabela.isRowHidden(i)
+        )
+        if not rows or not self._sprawdz_edycje(rows):
+            return
+        snapshot = tuple((self.oferty[i], self._ustawienia(i)) for i in rows)
+
+        def done(value: object) -> None:
+            if (
+                self.nieaktualny
+                or self.stop.is_set()
+                or snapshot != tuple((self.oferty[i], self._ustawienia(i)) for i in rows)
+            ):
+                return
+            results = cast(tuple[DoborKategorii, ...], value)
+            choices = sprawdz_propozycje(
+                self, tuple(self.oferty[i] for i in rows[: len(results)]), results
+            )
+            if choices is None or self.nieaktualny or self.stop.is_set():
+                self.info.setText("Anulowano propozycje. Kategorie pozostały bez zmian.")
+                return
+            if snapshot != tuple((self.oferty[i], self._ustawienia(i)) for i in rows):
+                return
+            changed = []
+            for row, (i, result) in enumerate(zip(rows, results, strict=False)):
+                if snapshot[row][1].produkt:
+                    continue
+                selected = result.ustawienia
+                if row not in choices:
+                    selected = replace(selected, nowy=True, kategoria="", wartosci=(), zrodla=())
+                    self._odrzucone_kategorie.add(i)
+                else:
+                    self._odrzucone_kategorie.discard(i)
+                self.ustawienia[i] = selected
+                self._reczne_dopasowania.add(i)
+                if selected.kategoria and result.produkt is not None:
+                    self.nazwy_kategorii[selected.kategoria] = result.nazwa
+                    self.metadane_edycji.produkty[("kategoria", selected.kategoria)] = (
+                        result.produkt
+                    )
+                changed.append(i)
+            if changed:
+                self._uniewaznij_wiersze(tuple(changed))
+            for i, result in zip(rows, results, strict=False):
+                chosen = self._ustawienia(i)
+                if chosen.produkt:
+                    continue
+                self._komorka(i, 2).setText(
+                    "Kategoria " + chosen.kategoria
+                    if chosen.kategoria
+                    else "Wybierz kategorię ręcznie"
+                )
+                self._komorka(i, 2).setToolTip(result.nazwa or result.komunikat)
+            self.info.setText(
+                "Propozycje zastosowane. Przygotowanie dobiera kategorie osobno "
+                "dla każdej pozycji przy włączonym automacie. Nic nie wysłano."
+            )
+
+        self._zadanie(
+            lambda: dobierz_kategorie(
+                self.serwis,
+                self.sesja,
+                snapshot,
+                lambda: not self.nieaktualny,
+                self.stop.is_set,
+                ponownie=True,
+            ),
+            done,
+            "Dobór kategorii Allegro",
+        )
+
     def nowy_produkt(self) -> None:
         rows = self.wybrane()
         current = self.tabela.currentRow()
@@ -2048,7 +2220,9 @@ class DialogNowychSzkicow(QDialog):
         buttons.accepted.connect(d.accept)
         buttons.rejected.connect(d.reject)
         if d.exec() == QDialog.DialogCode.Accepted and not self.nieaktualny and wybor.currentData():
-            self._zastosuj_kategorie(i, str(wybor.currentData()), razem.isChecked(), rows)
+            self._zastosuj_kategorie(
+                i, str(wybor.currentData()), razem.isChecked(), rows if razem.isChecked() else ()
+            )
 
     def _zastosuj_parametry(
         self,
@@ -2100,6 +2274,20 @@ class DialogNowychSzkicow(QDialog):
         rows = wybrane if masowo else (i,)
         if not rows or not self._sprawdz_edycje(rows):
             return
+        if masowo:
+            rows = tuple(
+                row
+                for row in rows
+                if (key := self.metadane_edycji.klucz(self.oferty[row], self._ustawienia(row)))
+                is not None
+                and (key[0] != "ean" or self._dane_edycji(row) is not None)
+            )
+            if not rows:
+                self.info.setText(
+                    "Najpierw dobierz kategorie przez Allegro lub wybierz je ręcznie."
+                )
+                return
+            i = i if i in rows else rows[0]
         if not self._metadane_do_edycji(
             rows, lambda: self.uzupelnij(masowo), sledz_wiersz=not masowo
         ):
@@ -2107,15 +2295,36 @@ class DialogNowychSzkicow(QDialog):
         p = self._dane_edycji(i)
         if p is None:
             return
-        if masowo and any(
-            self._dane_edycji(row) is None
-            or cast(DaneEdycjiSzkicu, self._dane_edycji(row)).produkt.kategoria
-            != p.produkt.kategoria
-            or self._ustawienia(row).nowy != p.ustawienia.nowy
-            for row in rows
-        ):
-            self.info.setText("Parametry zbiorcze wymagają tej samej kategorii i trybu produktu.")
-            return
+        if masowo:
+            groups: dict[tuple[str, bool], list[int]] = {}
+            for row in rows:
+                data = self._dane_edycji(row)
+                if data is not None:
+                    groups.setdefault((data.produkt.kategoria, data.ustawienia.nowy), []).append(
+                        row
+                    )
+            if len(groups) > 1:
+                keys = tuple(groups)
+                labels = [
+                    f"{k} · {self.nazwy_kategorii.get(k, '')} · "
+                    f"{'Nowe produkty' if new else 'Katalog'} · {len(groups[(k, new)])} pozycji"
+                    for k, new in keys
+                ]
+                selected, accepted = QInputDialog.getItem(
+                    self,
+                    "Parametry według kategorii",
+                    "Wybierz grupę do uzupełnienia. Pozostałe pozostaną bez zmian:",
+                    labels,
+                    0,
+                    False,
+                )
+                if not accepted:
+                    return
+                rows = tuple(groups[keys[labels.index(selected)]])
+                i = rows[0]
+                p = self._dane_edycji(i)
+                if p is None:
+                    return
         d = QDialog(self)
         d.setWindowTitle("Uzupełnij dane szkicu • " + p.oferta.sku)
         root = QVBoxLayout(d)
@@ -2354,7 +2563,10 @@ class DialogNowychSzkicow(QDialog):
             button.setAutoDefault(False)
         area = d.screen().availableGeometry()
         d.setMinimumSize(min(760, area.width() - 48), min(560, area.height() - 80))
-        d.resize(min(1400, area.width() - 48), min(920, area.height() - 80))
+        d.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
+        d.setSizeGripEnabled(True)
+        d.resize(area.size())
+        d.setWindowState(d.windowState() | Qt.WindowState.WindowMaximized)
         if d.exec() == QDialog.DialogCode.Accepted:
             wartosci = tuple(
                 (ident, str(w.currentData()) if isinstance(w, QComboBox) else w.text())
@@ -2427,7 +2639,9 @@ class DialogNowychSzkicow(QDialog):
                 if items:
                     wyniki[row] = WynikTworzenia(
                         self.oferty[row].sku,
-                        "Już na Allegro",
+                        "Opublikowane"
+                        if any(x.status == "ACTIVE" for x in items)
+                        else "Już na Allegro",
                         opis_duplikatow(items),
                         items[0].ident,
                     )
@@ -2526,7 +2740,7 @@ class DialogNowychSzkicow(QDialog):
             else ""
         )
         if (
-            QMessageBox.question(
+            potwierdz_szkice(
                 self,
                 "Utwórz nowe szkice Allegro",
                 f"Konto: {self.sesja.konto.login} · {self.sesja.srodowisko.value}\n\n"
@@ -2540,7 +2754,10 @@ class DialogNowychSzkicow(QDialog):
                     "\nAutomatyczny dobór: przed zapisem możemy połączyć nowy produkt "
                     "z istniejącym po jednoznacznym EAN. Po odrzuceniu HTTP 422 "
                     "możliwa jest jedna próba tej ścieżki. Niejednoznaczne pozycje pominiemy."
-                    if any(self.plany[i].ustawienia.automatyczny for i in do_wyslania)
+                    if any(
+                        self.plany[i].ustawienia.nowy and not self.plany[i].ustawienia.pomin_ean
+                        for i in do_wyslania
+                    )
                     else ""
                 )
                 + (

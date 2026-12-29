@@ -86,7 +86,7 @@ def test_gotowa_nie_oznacza_wyslana_a_przycisk_zachowuje_potwierdzenie(
         asked.append(True)
         return QMessageBox.StandardButton.No
 
-    monkeypatch.setattr(QMessageBox, "question", odmow)
+    monkeypatch.setattr("vexlab.gui.nowe_szkice_allegro.potwierdz_szkice", odmow)
     before = len(jobs)
     w.pomoc_wysylki.przycisk.click()
     assert asked and len(jobs) == before

@@ -41,9 +41,11 @@ class EdycjaOfertAllegro(QDialog):
         ids: tuple[str, ...],
         uruchom: Uruchom,
         aktualne: Callable[[], bool],
+        dane_paczki: dict[str, tuple[str, str]] | None = None,
     ) -> None:
         super().__init__(parent)
         self.serwis, self.sesja, self.ids = serwis, sesja, ids
+        self.dane_paczki = dane_paczki or {}
         self.uruchom, self.aktualne = uruchom, aktualne
         self.bazy: dict[int, OfertaEdycji] = {}
         self.plany: dict[int, ZmianaOferty] = {}
@@ -99,6 +101,17 @@ class EdycjaOfertAllegro(QDialog):
         self.zmien_tytuly.clicked.connect(self.tytuly)
         titles.addWidget(self.zmien_tytuly)
         layout.addLayout(titles)
+        if self.dane_paczki:
+            codes = QHBoxLayout()
+            for label, mode in (
+                ("Sygnatury (SKU) z paczki", "sku"),
+                ("EAN z paczki", "ean"),
+                ("EAN i sygnatury z paczki", "oba"),
+            ):
+                button = QPushButton(label)
+                button.clicked.connect(lambda _, mode=mode: self.kody_paczki(mode))
+                codes.addWidget(button)
+            layout.addLayout(codes)
         self.tabela = QTableWidget(len(ids), 10)
         self.tabela.setAccessibleName("Podgląd edycji ofert Allegro przed i po zmianie")
         self.tabela.setHorizontalHeaderLabels(
@@ -107,8 +120,8 @@ class EdycjaOfertAllegro(QDialog):
                 "Status",
                 "Tytuł\nteraz",
                 "Tytuł\npo zmianie",
-                "SKU\nteraz",
-                "SKU\npo zmianie",
+                "Sygnatura (SKU)\nteraz",
+                "Sygnatura (SKU)\npo zmianie",
                 "EAN\nteraz",
                 "EAN\npo zmianie",
                 "Produkt po zmianie EAN",
@@ -152,6 +165,23 @@ class EdycjaOfertAllegro(QDialog):
         self.zamknij.clicked.connect(self.reject)
         bottom.addWidget(self.zamknij)
         layout.addLayout(bottom)
+
+    def kody_paczki(self, mode: str) -> None:
+        if self.trwa:
+            return
+        for row in self.wybrane():
+            if row not in self.bazy:
+                continue
+            sku, ean = self.dane_paczki.get(self.ids[row], ("", ""))
+            if mode in {"sku", "oba"} and sku.strip():
+                self.ustaw(row, 5, sku.strip())
+            if mode in {"ean", "oba"} and ean.strip():
+                self.ustaw(row, 7, ean.strip())
+        self.plany.clear()
+        self.zapis.setEnabled(False)
+        self.info.setText(
+            "Kody z paczki wczytane do edycji. Puste pominięto. Sprawdź podgląd przed zapisem."
+        )
 
     def wklej(self) -> None:
         if self.trwa:

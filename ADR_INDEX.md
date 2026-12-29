@@ -565,3 +565,9 @@ Wdrożenie poleceń właściciela w 0.49, z zapisem nazw Producentów.
 0.102 (05.12.2026): właściciel zlecił środkowy podgląd zamówienia z przejściem do karty oraz automatyczne powiązania; doprecyzował pełną kartę według nowego screena. Zweryfikowana strona zamówień zapisywana atomowo w dotychczasowym sidecarze, bez migracji i zapisów Allegro. Pełna karta: cztery wspólne KPI, trzy kolumny oraz podgląd wiadomości i osobny czat ze szkicem. [ADR-130](docs/adr/ADR-130-podglad-i-auto-powiazania.md), [instrukcja](docs/PRZYROST_0_102.md).
 
 0.103 (07.12.2026): właściciel zlecił reorganizację prezentacji zamówienia bez zmian funkcji i reguł. Produkty dominują (20/55/25), profil i podsumowania bez formularzy, KPI80px, dopasowanie długich nazw, odczytowa suma pozycji, historia/status bez wymyślonych dat oraz trzy ostatnie wiadomości. Niedostępne akcje referencji pozostają jawnie nieaktywne; dotychczasowe operacje w menu Więcej akcji. Schematy/API/zapis bez zmian. [ADR-131](docs/adr/ADR-131-hierarchia-karty-zamowienia.md), [instrukcja](docs/PRZYROST_0_103.md).
+
+- [ADR-132 — Konfigurator paczki oparty na istniejącym przygotowaniu](docs/adr/ADR-132-konfigurator-paczki.md).
+
+- [ADR-133 — Aktualizacja istniejących ofert Allegro z paczki](docs/adr/ADR-133-aktualizacja-ofert-z-paczki.md).
+
+- [ADR-134 — Kategorie mieszanej paczki nowych ofert Allegro](docs/adr/ADR-134-kategorie-mieszanej-paczki.md).

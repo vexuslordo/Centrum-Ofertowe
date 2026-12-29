@@ -7,10 +7,12 @@ from PySide6.QtGui import QFontDatabase, QIcon, QPainter, QPalette, QPixmap, QRe
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication,
+    QFormLayout,
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QPlainTextEdit,
     QProgressBar,
     QPushButton,
     QScrollArea,
@@ -91,6 +93,32 @@ class ParaPolGPSR(QWidget):
             self.grid.setColumnStretch(1, 1 if cols == 2 else 0)
             self.grid.activate()
             self.updateGeometry()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._uloz()
+
+
+class PolaGPSR(QWidget):
+    """Rozkłada istniejące pola konta i bezpieczeństwa obok siebie na szerokim ekranie."""
+
+    def __init__(self, podmioty: QWidget, bezpieczenstwo: QWidget) -> None:
+        super().__init__()
+        self.podmioty, self.bezpieczenstwo = podmioty, bezpieczenstwo
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setSpacing(12)
+        self._cols = 0
+        self._uloz()
+
+    def _uloz(self) -> None:
+        cols = 2 if self.width() >= 900 else 1
+        if cols != self._cols:
+            self._cols = cols
+            self.grid.addWidget(self.podmioty, 0, 0, Qt.AlignmentFlag.AlignTop)
+            self.grid.addWidget(self.bezpieczenstwo, 0 if cols == 2 else 1, 1 if cols == 2 else 0)
+            self.grid.setColumnStretch(0, 3 if cols == 2 else 1)
+            self.grid.setColumnStretch(1, 7 if cols == 2 else 0)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -193,6 +221,7 @@ class WidokKonfiguracjiSprzedazy(QWidget):
         self.setObjectName("konfiguracjaOfertPremium")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._styl_w_trakcie = False
+        self._zwarty: bool | None = None
         if "Inter Variable" not in QFontDatabase.families():
             QFontDatabase.addApplicationFont(
                 str(Path(__file__).with_name("zasoby") / "fonty/inter/InterVariable.ttf")
@@ -376,8 +405,12 @@ class WidokKonfiguracjiSprzedazy(QWidget):
     def _dopasuj_pola(self) -> None:
         for button in self.pola.values():
             available = max(60, button.width() - 88)
-            height = button.nazwa.heightForWidth(available) + button.opis.heightForWidth(available)
-            button.setFixedHeight(max(76, height + 32))
+            height = button.nazwa.heightForWidth(available)
+            if not self._zwarty:
+                height += button.opis.heightForWidth(available)
+            button.setFixedHeight(
+                max(64 if self._zwarty else 76, height + (20 if self._zwarty else 32))
+            )
         side = self.sidebar.layout()
         if side is not None:
             side.invalidate()
@@ -396,6 +429,44 @@ class WidokKonfiguracjiSprzedazy(QWidget):
                 self.nawigacja_krokow.addWidget(self.panel_postepu, 1, 0, 1, 3)
                 self.nawigacja_krokow.setColumnStretch(3, 0)
         if hasattr(self, "pola"):
+            compact = self.height() < 850
+            if compact != self._zwarty:
+                self._zwarty = compact
+                self.glowny.setContentsMargins(
+                    12 if compact else 16,
+                    10 if compact else 16,
+                    12 if compact else 16,
+                    10 if compact else 16,
+                )
+                self.glowny.setSpacing(8 if compact else 18)
+                side = self.sidebar.layout()
+                if side is not None:
+                    side.setContentsMargins(
+                        10 if compact else 14,
+                        10 if compact else 14,
+                        10 if compact else 14,
+                        10 if compact else 14,
+                    )
+                    side.setSpacing(6 if compact else 10)
+                for button in self.pola.values():
+                    button.opis.setVisible(not compact)
+                    button.setToolTip(button.opis.text())
+                for frame in self.findChildren(QFrame, "kartaKonfiguracji"):
+                    layout = frame.layout()
+                    if layout is not None:
+                        layout.setContentsMargins(
+                            8 if compact else 20,
+                            8 if compact else 20,
+                            8 if compact else 20,
+                            8 if compact else 20,
+                        )
+                        layout.setSpacing(6 if compact else 12)
+                for form in self.findChildren(QFormLayout):
+                    form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+                for editor in self.findChildren(QPlainTextEdit):
+                    editor.setMinimumHeight(70 if compact else 220)
+                    editor.setMaximumHeight(100 if compact else 260)
+                self._motyw()
             QTimer.singleShot(0, self, self._dopasuj_pola)
 
     def oznacz_pole(self, key: str) -> None:
@@ -453,6 +524,7 @@ class WidokKonfiguracjiSprzedazy(QWidget):
                 )
             )
             aktywny = "#102C4E" if dark else "#E6F0FF"
+            padding = 6 if self._zwarty else 10
             stylesheet = f"""
 QWidget#konfiguracjaOfertPremium {{background:{bg};
 color:{text};
@@ -532,7 +604,7 @@ QWidget#konfiguracjaOfertPremium QLineEdit,
 QWidget#konfiguracjaOfertPremium QPlainTextEdit {{background:{panel};
 border:1px solid {line};
 border-radius:12px;
-padding:10px;
+padding:{padding}px;
 min-height:22px;
 font-size:14px;
 color:{text};

@@ -60,6 +60,7 @@ def uruchom_gui(katalog_danych: Path | None = None) -> int:
     from vexlab.adaptery.zdjecia_shopify import TransportHTTPS, ZdjeciaShopify
     from vexlab.gui.okno import OknoVexLab
     from vexlab.kanaly.aktualizacja_cen_allegro import CenyAllegroAPI
+    from vexlab.kanaly.aktualizacja_paczki_allegro import AktualizacjaPaczkiAPI
     from vexlab.kanaly.edycja_ofert_allegro import EdycjaOfertAPI
     from vexlab.kanaly.nowe_szkice_allegro import NoweSzkiceAPI
     from vexlab.kanaly.prestashop import PrestaAPI
@@ -68,10 +69,12 @@ def uruchom_gui(katalog_danych: Path | None = None) -> int:
     from vexlab.kanaly.zamowienia_presta import ZamowieniaPrestaAPI
     from vexlab.kanaly.zapis_szkicu_allegro import ZapisSzkicuAPI
     from vexlab.przypadki_uzycia.aktualizacja_cen_allegro import AktualizujCenyAllegro
+    from vexlab.przypadki_uzycia.aktualizacja_paczki_allegro import AktualizujPaczkeAllegro
     from vexlab.przypadki_uzycia.allegro import PolaczAllegro
     from vexlab.przypadki_uzycia.cenniki import BibliotekaCennikow
     from vexlab.przypadki_uzycia.dashboard import Dashboard
     from vexlab.przypadki_uzycia.dokumenty_gpsr import DokumentyProducenta
+    from vexlab.przypadki_uzycia.duplikaty_allegro import SprawdzDuplikatyAllegro
     from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro
     from vexlab.przypadki_uzycia.eksport import EksportujKatalog
     from vexlab.przypadki_uzycia.galeria import GaleriaProduktow
@@ -228,6 +231,12 @@ def uruchom_gui(katalog_danych: Path | None = None) -> int:
             PodgladZdjec(pliki_zdjec),
         ),
         propozycje_szkicow=PropozycjeSzkicow(PropozycjeJSON()),
+        aktualizacja_paczki_allegro=AktualizujPaczkeAllegro(
+            AktualizacjaPaczkiAPI(HTTPSAllegro(), pliki_zdjec),
+            SprawdzDuplikatyAllegro(NoweSzkiceAPI(HTTPSAllegro())),
+            RejestrZapisowJSON(katalog_danych / "zapisy_allegro"),
+            CzasSystemowy(),
+        ),
         edycja_ofert_allegro=EdytujOfertyAllegro(
             EdycjaOfertAPI(HTTPSAllegro()),
             RejestrZapisowJSON(katalog_danych / "zapisy_allegro"),

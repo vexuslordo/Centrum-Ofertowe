@@ -21,7 +21,10 @@ def test_domyslny_automat_jest_dostepny_bez_odczytow_przy_zmianie_pola(
 
 def test_reczna_kategoria_ma_pierwszenstwo_i_mozna_przywrocic_automat(qtbot, nowe_produkty_fixture):
     w, jobs = panel(qtbot, nowe_produkty_fixture)
-    w.automatyczny_dobor.setChecked(True)
+    api = nowe_produkty_fixture[1]
+    lookup = api.znajdz_produkty
+    api.znajdz_produkty = lambda *a: ()
+    w.automatyczny_dobor.setChecked(False)
     w.tabela.selectRow(0)
     w._zastosuj_kategorie(0, "123", False)
     assert not w._ustawienia(0).automatyczny and not jobs
@@ -30,6 +33,7 @@ def test_reczna_kategoria_ma_pierwszenstwo_i_mozna_przywrocic_automat(qtbot, now
     assert w.plany[0].ustawienia.nowy
     before = len(jobs)
     w.tabela.selectRow(0)
+    api.znajdz_produkty = lookup
     w._przywroc_dobor()
     assert w._ustawienia(0).automatyczny and len(jobs) == before and not w.plany
     w.przygotuj()
@@ -101,3 +105,22 @@ def test_mieszana_paczka_przygotowuje_reszte_przy_niejednoznacznej_kategorii(
     assert not w.plany[0].ustawienia.nowy and w.plany[1].ustawienia.kategoria == "456"
     assert "jednoznacznej kategorii" in w.wyniki[2].komunikat
     assert "POST" not in api.calls
+
+
+def test_reczna_kategoria_i_wylaczony_automat_dopasowuja_istniejacy_katalog(
+    qtbot, nowe_produkty_fixture
+):
+    from dataclasses import replace
+
+    w, jobs = panel(qtbot, nowe_produkty_fixture)
+    api = nowe_produkty_fixture[1]
+    w._zastosuj_kategorie(0, "123", False)
+    w.ustawienia[0] = replace(w._ustawienia(0), wartosci=nowe_produkty_fixture[5].wartosci)
+    w.przygotuj()
+    wykonaj(jobs)
+    assert not w.plany[0].bledy and not w.plany[0].ustawienia.nowy
+    w.wyslij(False)
+    wykonaj(jobs)
+    assert w.wyniki[0].stan == "Utworzono szkic"
+    assert api.calls.count("POST") == 1
+    assert api.przeslane["productSet"][0]["product"]["id"] == api.produkt.id
