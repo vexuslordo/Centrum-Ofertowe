@@ -571,3 +571,5 @@ Wdrożenie poleceń właściciela w 0.49, z zapisem nazw Producentów.
 - [ADR-133 — Aktualizacja istniejących ofert Allegro z paczki](docs/adr/ADR-133-aktualizacja-ofert-z-paczki.md).
 
 - [ADR-134 — Kategorie mieszanej paczki nowych ofert Allegro](docs/adr/ADR-134-kategorie-mieszanej-paczki.md).
+
+- [ADR-135 — Wznowienie konfiguracji paczki i kontrola zdjęć](docs/adr/ADR-135-wznowienie-i-kontrola-zdjec.md).

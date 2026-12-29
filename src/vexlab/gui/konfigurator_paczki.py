@@ -441,6 +441,10 @@ class KonfiguratorPaczki(QWidget):
         if d is None or d.trwa or d.nieaktualny:
             return
         self.punkt = PunktRoboczy.zapamietaj(d, self.krok)
+        if d.wznowienie is not None:
+            d.zapisz_wznowienie(self.krok)
+            self.komunikat.setText("Zapisywanie konfiguracji na dysku…")
+            return
         self.przywroc.setEnabled(True)
         self.komunikat.setText(
             "Zachowano punkt konfiguracji Allegro w tej sesji. "
@@ -449,6 +453,9 @@ class KonfiguratorPaczki(QWidget):
 
     def przywroc_robocze(self) -> None:
         d = self.dialog()
+        if d is not None and d.wznowienie is not None:
+            d.wczytaj_wznowienie(self.przejdz)
+            return
         if d is None or self.punkt is None or not self.punkt.przywroc(d):
             self.komunikat.setText(
                 "Nie można przywrócić punktu podczas operacji, po zmianie konta "
@@ -470,6 +477,9 @@ class KonfiguratorPaczki(QWidget):
 
     def przejdz(self, krok: int) -> None:
         self.krok = max(0, min(len(KROKI) - 1, krok))
+        d = self.dialog()
+        if d is not None:
+            d._krok_wznowienia = self.krok
         self.pages.setCurrentIndex(self.krok)
         self.tytul_kroku.setText(f"{self.krok + 1}. {KROKI[self.krok][0]}")
         self.opis_kroku.setText(KROKI[self.krok][1])
@@ -595,7 +605,15 @@ class KonfiguratorPaczki(QWidget):
             self.produkt.setEnabled(not busy)
             self.lista.setEnabled(not busy)
             self.zapisz.setEnabled(editable)
-            self.przywroc.setEnabled(editable and self.punkt is not None)
+            self.przywroc.setEnabled(
+                editable
+                and (self.punkt is not None or (d is not None and d.wznowienie is not None))
+            )
+            self.zapisz.setText(
+                "Zapisz roboczo"
+                if d is not None and d.wznowienie is not None
+                else "Zapisz roboczo (sesja)"
+            )
             self.aktywne["start"].setVisible(d is None)
             for key, button in self.aktywne.items():
                 button.setEnabled(bool(rows) and not busy)

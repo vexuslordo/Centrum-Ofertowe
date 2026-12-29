@@ -146,6 +146,7 @@ from vexlab.przypadki_uzycia.szkice import SzkiceOfert
 from vexlab.przypadki_uzycia.szkice_presta import WyslijProduktyPresta
 from vexlab.przypadki_uzycia.szybkie_akcje import AKCJE, DOMYSLNE_AKCJE
 from vexlab.przypadki_uzycia.wiadomosci_allegro import OdczytajWiadomosciAllegro
+from vexlab.przypadki_uzycia.wznowienie_paczki import WznowieniePaczki
 from vexlab.przypadki_uzycia.zamowienia_allegro import OdczytajZamowieniaAllegro
 from vexlab.przypadki_uzycia.zamowienia_dashboardu import RaportZamowienKanalu, z_allegro
 from vexlab.przypadki_uzycia.zamowienia_presta import OdczytajZamowieniaPresta
@@ -316,8 +317,11 @@ class OknoVexLab(QMainWindow):
         raport_wysylki: EksportujWynikiSzkicow | None = None,
         raport_rabatow: EksportujRaportRabatow | None = None,
         powiazania: PowiazZamowienieRozmowy | None = None,
+        wznowienie_paczki: WznowieniePaczki | None = None,
     ) -> None:
         super().__init__()
+        self._zamkniecie_po_zapisie_paczki = False
+        self.wznowienie_paczki = wznowienie_paczki
         self.logo_producenta = logo_producenta
         self.dokumenty_gpsr = dokumenty_gpsr
         self.raport_wysylki = raport_wysylki
@@ -1001,6 +1005,7 @@ class OknoVexLab(QMainWindow):
             raport_rabatow=self.raport_rabatow,
             aktualizacja_paczki=self.aktualizacja_paczki_allegro,
             edycja_paczki=self.edycja_ofert_allegro,
+            wznowienie=self.wznowienie_paczki,
         )
         if waluta and d.waluta.findData(waluta) >= 0:
             d.waluta.setCurrentIndex(d.waluta.findData(waluta))
@@ -2182,6 +2187,8 @@ class OknoVexLab(QMainWindow):
             if zadanie in self._zadania:
                 self._zadania.remove(zadanie)
         self._zakonczone_zadania.clear()
+        if self._zamkniecie_po_zapisie_paczki and not self._zadania:
+            QTimer.singleShot(0, self.close)
 
     def _zapytanie(self) -> ZapytanieKatalogu:
         return ZapytanieKatalogu(
@@ -3012,6 +3019,10 @@ class OknoVexLab(QMainWindow):
         if hasattr(self, "pasek_integracji"):
             self.pasek_integracji.setVisible(self.width() >= 1250)
 
+    def _zamknij_po_zapisie_paczki(self, _: int) -> None:
+        self._zamkniecie_po_zapisie_paczki = True
+        QTimer.singleShot(0, self.close)
+
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._zadania:
             self.status.setText("Trwa odczyt lub zapis. Poczekaj na zakończenie przed zamknięciem.")
@@ -3024,7 +3035,16 @@ class OknoVexLab(QMainWindow):
                     )
                     event.ignore()
                     return
-                self.dialog_nowych_szkicow.close()
+                dialog = self.dialog_nowych_szkicow
+                if dialog.wznowienie is not None and not dialog.nieaktualny:
+                    dialog.finished.connect(
+                        self._zamknij_po_zapisie_paczki,
+                        Qt.ConnectionType.SingleShotConnection,
+                    )
+                    dialog.close()
+                    event.ignore()
+                    return
+                dialog.close()
             if (
                 self.allegro is not None
                 and self.strona_allegro.edytor is not None
@@ -3037,6 +3057,7 @@ class OknoVexLab(QMainWindow):
             self.miniatury.zamknij()
             if self.allegro is not None:
                 self.strona_allegro.anuluj()
+            self._zamkniecie_po_zapisie_paczki = False
             super().closeEvent(event)
 
     def pokaz_galerie(self) -> None:

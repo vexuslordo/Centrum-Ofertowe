@@ -1,16 +1,12 @@
-"""Odczyt postępu i odwracalny punkt roboczy aktywnego przygotowania w RAM."""
+"""Odczyt postępu i projekcja ustawień GUI na dokument roboczy przygotowania."""
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from vexlab.gui.walidacja_paczki_ui import oznacz_oferte
-from vexlab.przypadki_uzycia.nowe_szkice_allegro import UstawieniaSzkicu
-from vexlab.przypadki_uzycia.paczki_ofert import OfertaPodglad
-from vexlab.przypadki_uzycia.rabaty_paczki import RabatPozycji
 from vexlab.przypadki_uzycia.ustawienia_sprzedazy_allegro import (
-    UstawieniaSprzedazy,
     bledy_pol_ustawien,
 )
+from vexlab.przypadki_uzycia.wznowienie_paczki import StanPrzygotowania
 
 if TYPE_CHECKING:
     from vexlab.gui.nowe_szkice_allegro import DialogNowychSzkicow
@@ -74,22 +70,7 @@ def postep(d: "DialogNowychSzkicow", rows: tuple[int, ...]) -> tuple[tuple[str, 
     )
 
 
-@dataclass(frozen=True)
-class PunktRoboczy:
-    oferty: tuple[OfertaPodglad, ...]
-    ustawienia: dict[int, UstawieniaSzkicu]
-    ilosci: dict[int, int]
-    reczne: frozenset[int]
-    rabaty: dict[int, RabatPozycji]
-    gpsr: dict[tuple[str, ...], UstawieniaSprzedazy]
-    waluta: str
-    ilosc: int
-    producent: str
-    lokalnie: bool
-    automatycznie: bool
-    kompletne: bool
-    krok: int
-
+class PunktRoboczy(StanPrzygotowania):
     @classmethod
     def zapamietaj(cls, d: "DialogNowychSzkicow", krok: int) -> "PunktRoboczy":
         return cls(
@@ -106,6 +87,8 @@ class PunktRoboczy:
             d.automatyczny_dobor.isChecked(),
             d.kompletny.isChecked(),
             krok,
+            d.wyniki,
+            frozenset(d._odrzucone_kategorie),
         )
 
     def przywroc(self, d: "DialogNowychSzkicow") -> bool:
@@ -128,4 +111,5 @@ class PunktRoboczy:
         d.rabaty.rabaty["allegro"] = dict(self.rabaty)
         d._robocze_sprzedazy = dict(self.gpsr)
         d.uniewaznij()
+        d._odrzucone_kategorie = set(self.odrzucone)
         return True

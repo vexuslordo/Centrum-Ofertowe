@@ -3,7 +3,7 @@
 import csv
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import fields, replace
 from pathlib import Path
 from threading import Event
 from typing import cast
@@ -58,6 +58,7 @@ from vexlab.gui.prezentacja_wysylki import STANY_DO_SPRAWDZENIA, licz_wyniki, op
 from vexlab.gui.producenci import Uruchom
 from vexlab.gui.propozycje_kategorii_paczki import sprawdz_propozycje
 from vexlab.gui.przelicznik_cen_allegro import WyborPrzelicznika
+from vexlab.gui.stan_konfiguratora_paczki import PunktRoboczy
 from vexlab.gui.sterowanie_rabatami import RabatyPrzygotowania
 from vexlab.gui.szablony_ofert import WyborSzablonu
 from vexlab.gui.szczegoly_wysylki import SzczegolyWysylki
@@ -78,6 +79,7 @@ from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro
 from vexlab.przypadki_uzycia.edycja_paczki_allegro import zmien_parametry
 from vexlab.przypadki_uzycia.katalog_uzytkownika import KatalogUzytkownika
 from vexlab.przypadki_uzycia.kategorie_paczki_allegro import DoborKategorii, dobierz_kategorie
+from vexlab.przypadki_uzycia.kontrola_zdjec_paczki import KontrolaZdjecPaczki
 from vexlab.przypadki_uzycia.nowe_szkice_allegro import (
     USTAWIENIA_DO_SPRAWDZENIA,
     KategoriaSzkicu,
@@ -118,6 +120,7 @@ from vexlab.przypadki_uzycia.ustawienia_sprzedazy_allegro import (
     SlownikiSprzedazy,
     UstawieniaSprzedazy,
 )
+from vexlab.przypadki_uzycia.wznowienie_paczki import StanPrzygotowania, WznowieniePaczki
 
 
 def zapisz_raport(
@@ -175,8 +178,12 @@ class DialogNowychSzkicow(QDialog):
         raport_rabatow: EksportujRaportRabatow | None = None,
         aktualizacja_paczki: AktualizujPaczkeAllegro | None = None,
         edycja_paczki: EdytujOfertyAllegro | None = None,
+        wznowienie: WznowieniePaczki | None = None,
     ) -> None:
         super().__init__(parent)
+        self.wznowienie = wznowienie
+        self._zrodlo_wznowienia = oferty
+        self._krok_wznowienia = 0
         self.aktualizacja_paczki = aktualizacja_paczki
         self.edycja_paczki = edycja_paczki
         self.raport_wysylki = raport_wysylki
@@ -433,6 +440,17 @@ class DialogNowychSzkicow(QDialog):
             "Dobierz kategorie przez Allegro…"
         )
         self.kategorie_paczki_akcja.triggered.connect(self.dobierz_kategorie_paczki)
+        if self.wznowienie is not None:
+            self.menu_dzialan.addAction(
+                "Zapisz konfigurację paczki na dysku",
+                lambda: self.zapisz_wznowienie(self._krok_wznowienia),
+            )
+            self.menu_dzialan.addAction(
+                "Wznów zapisaną konfigurację paczki",
+                lambda: self.wczytaj_wznowienie(
+                    lambda krok: setattr(self, "_krok_wznowienia", krok)
+                ),
+            )
         self.menu_dzialan.addSeparator()
         self.nowa_proba_akcja = self.menu_dzialan.addAction("Sprawdź blokadę i ponów…")
         self.nowa_proba_akcja.triggered.connect(self.sprawdz_blokade)
@@ -1865,6 +1883,11 @@ class DialogNowychSzkicow(QDialog):
         self.plany = ()
         ustawienia = tuple(self._ustawienia(i) for i in range(len(self.oferty)))
         duplikaty = Counter(o.sku.strip().casefold() for o in self.oferty)
+        kontrolowane = frozenset(i for i in range(len(self.oferty)) if self._edytowalny(i))
+
+        def postep_zdjec(n: int, total: int, sku: str) -> None:
+            self.postep_etapu.emit("Kontrola zdjęć", n, total)
+            self.postep.emit(n, sku)
 
         def zadanie() -> tuple[PlanNowegoSzkicu, ...]:
             wynik = []
@@ -1895,7 +1918,15 @@ class DialogNowychSzkicow(QDialog):
                     )
                 wynik.append(p)
             self.postep_etapu.emit("Sprawdzanie ofert", len(wynik), len(self.oferty))
-            return tuple(wynik)
+            plans = tuple(wynik)
+            if self.obrazy.serwis is not None:
+                plans = KontrolaZdjecPaczki(self.obrazy.serwis).sprawdz(
+                    plans,
+                    kontrolowane.intersection(range(len(plans))),
+                    self.stop.is_set,
+                    postep_zdjec,
+                )
+            return plans
 
         def gotowe(w: object) -> None:
             self.plany = cast(tuple[PlanNowegoSzkicu, ...], w)
@@ -2901,8 +2932,11 @@ class DialogNowychSzkicow(QDialog):
         do_utworzenia = frozenset(i for i in rows if self._mozna_wyslac(i))
         lokalny = self.katalog_uzytkownika if self.zapis_lokalny.isChecked() else None
         producent = self.producent_lokalny.currentText().strip()
+        zapis = PunktRoboczy.zapamietaj(self, self._krok_wznowienia)
 
         def praca() -> tuple[WynikTworzenia, ...]:
+            if self.wznowienie is not None and not sprawdzenie:
+                self.wznowienie.zapisz(self.sesja, self._zrodlo_wznowienia, zapis)
             seria = WyslijSerieSzkicow(self.serwis, lokalny, self.kontrola_duplikatow)
             wynik = seria.wykonaj(
                 ZlecenieSeriiSzkicow(
@@ -2976,11 +3010,62 @@ class DialogNowychSzkicow(QDialog):
         self.anuluj.setEnabled(False)
         self.info.setText("Kończymy bieżące żądanie. Już wysłane szkice pozostają w Allegro.")
 
+    def zapisz_wznowienie(self, krok: int = 0, zamknij: bool = False) -> None:
+        if self.trwa or self.nieaktualny or self.wznowienie is None:
+            return
+        self._krok_wznowienia = krok
+        stan = PunktRoboczy.zapamietaj(self, krok)
+        service = self.wznowienie
+
+        def done(_: object) -> None:
+            self.info.setText(
+                "Zapisano konfigurację na dysku. Możesz wznowić po wczytaniu tej paczki."
+            )
+            if zamknij:
+                super(DialogNowychSzkicow, self).reject()
+
+        self._zadanie(
+            lambda: service.zapisz(self.sesja, self._zrodlo_wznowienia, stan),
+            done,
+            "Zapis konfiguracji paczki",
+        )
+
+    def wczytaj_wznowienie(self, gotowe: Callable[[int], None]) -> None:
+        if self.trwa or self.nieaktualny or self.wznowienie is None:
+            return
+        service = self.wznowienie
+
+        def done(value: object) -> None:
+            if value is None:
+                self.info.setText("Brak zapisu roboczego dla tej paczki i konta.")
+                return
+            stan = cast(StanPrzygotowania, value)
+            punkt = PunktRoboczy(**{f.name: getattr(stan, f.name) for f in fields(stan)})
+            if not punkt.przywroc(self):
+                self.info.setText("Nie przywrócono danych. Najpierw zakończ bieżącą operację.")
+                return
+            self.wyniki = stan.wyniki
+            self._zmienione.clear()
+            self._pokaz_wyniki()
+            self.info.setText(
+                "Wznowiono konfigurację. Sprawdź paczkę i odczytaj wcześniejsze wyniki."
+            )
+            gotowe(stan.krok)
+
+        self._zadanie(
+            lambda: service.odczytaj(self.sesja, self._zrodlo_wznowienia, self.serwis),
+            done,
+            "Odczyt konfiguracji paczki",
+        )
+
     def reject(self) -> None:
         if self.trwa:
             self.stop.set()
             self.info.setText(
                 "Zatrzymywanie serii po bieżącym żądaniu. Zaczekaj na raport przed zamknięciem."
             )
+            return
+        if self.wznowienie is not None and not self.nieaktualny:
+            self.zapisz_wznowienie(self._krok_wznowienia, zamknij=True)
             return
         super().reject()

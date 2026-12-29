@@ -38,6 +38,7 @@ def uruchom_gui(katalog_danych: Path | None = None) -> int:
     from vexlab.adaptery.logo_producenta import LokalneLogoProducenta
     from vexlab.adaptery.paczki_zip import CzytnikZIP, ProfileJSON
     from vexlab.adaptery.pamiec_profili import PamiecProfiliJSON
+    from vexlab.adaptery.pamiec_przygotowania import PamiecPrzygotowaniaJSON
     from vexlab.adaptery.pasek_tytulu import zainstaluj_pasek_tytulu
     from vexlab.adaptery.pliki_gpsr import LokalnePlikiGPSR
     from vexlab.adaptery.podglad_zdjec import ObrazHTTPS
@@ -97,6 +98,7 @@ def uruchom_gui(katalog_danych: Path | None = None) -> int:
     from vexlab.przypadki_uzycia.srodowisko_gt import SprawdzSrodowiskoGT
     from vexlab.przypadki_uzycia.szkice import SzkiceOfert
     from vexlab.przypadki_uzycia.szkice_presta import WyslijProduktyPresta
+    from vexlab.przypadki_uzycia.wznowienie_paczki import WznowieniePaczki
     from vexlab.przypadki_uzycia.zamowienia_allegro import OdczytajZamowieniaAllegro
     from vexlab.przypadki_uzycia.zamowienia_presta import OdczytajZamowieniaPresta
     from vexlab.przypadki_uzycia.zapis_szkicu_allegro import ZapiszSzkicAllegro
@@ -207,6 +209,9 @@ def uruchom_gui(katalog_danych: Path | None = None) -> int:
         diagnostyka_gt=SprawdzSrodowiskoGT(SrodowiskoGTWindows(), ZegarSystemowy()),
         diagnostyka=zloz_diagnostyke(),
         katalog_danych=katalog_danych.resolve(),
+        wznowienie_paczki=WznowieniePaczki(
+            PamiecPrzygotowaniaJSON(katalog_danych / "przygotowanie_paczek")
+        ),
         oferta_z_produktu=PrzygotujOferteZProduktu(
             KatalogUzytkownikaSQLite(repozytorium.plik),
             KatalogUzytkownikaSQLite(repozytorium.plik),

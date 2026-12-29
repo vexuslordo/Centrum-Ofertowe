@@ -54,3 +54,5 @@ Włączony automat dobiera kategorię Allegro osobno dla każdego produktu przy 
 ## Roboczo: kontrola i obsługa wysyłki Allegro
 
 Kontrola danych przed wysyłką, wyniki pozycji na żywo oraz akcje Popraw błędne / Ponów poprawione. Zmiany lokalne po paczce 0.103.14; nie są jeszcze osobnym wydaniem. [Opis](docs/USPRAWNIENIA_WYSYLKI_ROBOCZE.md).
+
+Roboczo dodano [trwałe wznawianie konfiguracji Allegro i kontrolę zdjęć](docs/WZNOWIENIE_PACZKI.md). Wczytaj tę samą paczkę i wybierz Przywróć robocze; wcześniejsze próby wymagają odczytu wyników.

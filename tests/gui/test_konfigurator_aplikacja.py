@@ -31,3 +31,22 @@ def test_konfigurator_w_oknie_aplikacji(okno, qtbot, qapp, nowe_szkice_fixture):
     assert "POST" not in api.calls and not jobs
     page.centrum.osadzenie.zakoncz(dialog)
     dialog.reject()
+
+
+def test_zamkniecie_programu_czeka_na_zapis_paczki(okno, qtbot, nowe_szkice_fixture, tmp_path):
+    from vexlab.adaptery.pamiec_przygotowania import PamiecPrzygotowaniaJSON
+    from vexlab.przypadki_uzycia.wznowienie_paczki import WznowieniePaczki
+
+    service, api, _, session, offer, _ = nowe_szkice_fixture
+    memory = WznowieniePaczki(PamiecPrzygotowaniaJSON(tmp_path))
+    dialog = DialogNowychSzkicow(okno, service, session, (offer,), okno._uruchom, wznowienie=memory)
+    dialog.show()
+    dialog.ilosc.setValue(17)
+    okno.dialog_nowych_szkicow = dialog
+    dialog.finished.connect(lambda _: setattr(okno, "dialog_nowych_szkicow", None))
+    okno.close()
+    assert okno.isVisible() and dialog.trwa
+    qtbot.waitUntil(lambda: not okno.isVisible())
+    saved = memory.odczytaj(session, (offer,), service)
+    assert saved.ilosc == 17 and "POST" not in api.calls
+    dialog.wznowienie = None
