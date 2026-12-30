@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
-    QInputDialog,
     QLabel,
     QLineEdit,
     QMenu,
@@ -44,6 +43,7 @@ from vexlab.gui.dane_edycji_szkicow import (
     MetadaneEdycjiSzkicow,
 )
 from vexlab.gui.design_system import ikona
+from vexlab.gui.grupy_parametrow_paczki import GrupaParametrowPaczki, wybierz_grupe
 from vexlab.gui.kafelek_kpi import PanelDashboardu
 from vexlab.gui.kanaly_przygotowania import KanalyPrzygotowania
 from vexlab.gui.masowa_paczka_allegro import MasowaPaczkaAllegro
@@ -78,7 +78,7 @@ from vexlab.przypadki_uzycia.duplikaty_allegro import (
     opis_duplikatow,
 )
 from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro
-from vexlab.przypadki_uzycia.edycja_paczki_allegro import zmien_parametry
+from vexlab.przypadki_uzycia.edycja_paczki_allegro import uzupelnij_puste_parametry, zmien_parametry
 from vexlab.przypadki_uzycia.katalog_uzytkownika import KatalogUzytkownika
 from vexlab.przypadki_uzycia.kategorie_paczki_allegro import DoborKategorii, dobierz_kategorie
 from vexlab.przypadki_uzycia.kontrola_zdjec_paczki import KontrolaZdjecPaczki
@@ -2476,22 +2476,32 @@ class DialogNowychSzkicow(QDialog):
                     )
             if len(groups) > 1:
                 keys = tuple(groups)
-                labels = [
-                    f"{k} · {self.nazwy_kategorii.get(k, '')} · "
-                    f"{'Nowe produkty' if new else 'Katalog'} · {len(groups[(k, new)])} pozycji"
-                    for k, new in keys
-                ]
-                selected, accepted = QInputDialog.getItem(
-                    self,
-                    "Parametry według kategorii",
-                    "Wybierz grupę do uzupełnienia. Pozostałe pozostaną bez zmian:",
-                    labels,
-                    0,
-                    False,
+                snapshot = tuple((self.oferty[row], self._ustawienia(row)) for row in rows)
+                descriptions = tuple(
+                    GrupaParametrowPaczki(
+                        category,
+                        self.nazwy_kategorii.get(category, "—"),
+                        new,
+                        tuple(
+                            (self.oferty[row].sku, self.oferty[row].tytul)
+                            for row in groups[(category, new)]
+                        ),
+                        sum(self._mozna_wyslac(row) for row in groups[(category, new)]),
+                    )
+                    for category, new in keys
                 )
-                if not accepted:
+                selected = wybierz_grupe(self, descriptions)
+                if selected is None:
                     return
-                rows = tuple(groups[keys[labels.index(selected)]])
+                if (
+                    self.nieaktualny
+                    or self.trwa
+                    or not 0 <= selected < len(keys)
+                    or snapshot != tuple((self.oferty[row], self._ustawienia(row)) for row in rows)
+                ):
+                    self.info.setText("Dane grup zmieniły się. Otwórz parametry ponownie.")
+                    return
+                rows = tuple(groups[keys[selected]])
                 i = rows[0]
                 p = self._dane_edycji(i)
                 if p is None:
@@ -2703,6 +2713,15 @@ class DialogNowychSzkicow(QDialog):
         razem.setObjectName("stosuj_parametry_wspolne")
         razem.setVisible(p.ustawienia.nowy and not masowo)
         widok.opcje.addWidget(razem)
+        if masowo:
+            tylko_puste = QCheckBox("Uzupełnij tylko puste pola — zachowaj istniejące wartości")
+            tylko_puste.setObjectName("tylkoPusteParametry")
+            tylko_puste.setToolTip(
+                "Dotyczy wyłącznie zaznaczonych parametrów tej grupy. "
+                "Zachowuje także źródła SKU/EAN. "
+                "Niepoprawne niepuste wartości popraw w zwykłym trybie."
+            )
+            widok.opcje.addWidget(tylko_puste)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
         )
@@ -2720,6 +2739,7 @@ class DialogNowychSzkicow(QDialog):
                 podsumowanie.setText(
                     f"Do zastosowania • Pola: {count} • Oferty: {len(rows)}"
                     + (" • zmiana wysyłania EAN" if ean_changed else "")
+                    + (" • tylko puste parametry" if tylko_puste.isChecked() else "")
                     + ". Pozostałe wartości zostaną zachowane."
                 )
                 save = buttons.button(QDialogButtonBox.StandardButton.Save)
@@ -2729,6 +2749,7 @@ class DialogNowychSzkicow(QDialog):
             for check in zmieniane.values():
                 check.toggled.connect(odswiez_wybor)
             pomin_ean.toggled.connect(odswiez_wybor)
+            tylko_puste.toggled.connect(odswiez_wybor)
             odswiez_wybor()
         for button in d.findChildren(QPushButton):
             button.setAutoDefault(False)
@@ -2759,7 +2780,16 @@ class DialogNowychSzkicow(QDialog):
                 advanced.setChecked(True)
                 widget = zrodla[ident]
             QTimer.singleShot(0, d, widget.setFocus)
+        snapshot = tuple((self.oferty[row], self._ustawienia(row)) for row in rows)
         if d.exec() == QDialog.DialogCode.Accepted:
+            if (
+                self.nieaktualny
+                or self.trwa
+                or snapshot != tuple((self.oferty[row], self._ustawienia(row)) for row in rows)
+                or not self._sprawdz_edycje(rows)
+            ):
+                self.info.setText("Dane zmieniły się podczas edycji. Otwórz parametry ponownie.")
+                return
             wartosci = tuple(
                 (ident, str(w.currentData()) if isinstance(w, QComboBox) else w.text())
                 for ident, w in pola.items()
@@ -2772,23 +2802,48 @@ class DialogNowychSzkicow(QDialog):
                 if not chosen and pomin_ean.isChecked() == p.ustawienia.pomin_ean:
                     self.info.setText("Nie zaznaczono parametrów do zmiany.")
                     return
-                for row in rows:
-                    self.ustawienia[row] = replace(
-                        zmien_parametry(
-                            self._ustawienia(row),
-                            tuple(v for v in wartosci if v[0] in chosen),
-                            tuple(v for v in sources if v[0] in chosen),
-                        ),
-                        pomin_ean=(
-                            pomin_ean.isChecked()
-                            if pomin_ean.isChecked() != p.ustawienia.pomin_ean
-                            else self._ustawienia(row).pomin_ean
-                        ),
+                updates: dict[int, UstawieniaSzkicu] = {}
+                try:
+                    for row in rows:
+                        old = self._ustawienia(row)
+                        values = tuple(v for v in wartosci if v[0] in chosen)
+                        sources_for_row = tuple(v for v in sources if v[0] in chosen)
+                        if tylko_puste.isChecked():
+                            data = self._dane_edycji(row)
+                            if data is None:
+                                self.info.setText("Brak metadanych grupy. Sprawdź paczkę ponownie.")
+                                return
+                            updated = uzupelnij_puste_parametry(
+                                old, data.produkt, values, sources_for_row
+                            )
+                        else:
+                            updated = zmien_parametry(old, values, sources_for_row)
+                        updated = replace(
+                            updated,
+                            pomin_ean=(
+                                pomin_ean.isChecked()
+                                if pomin_ean.isChecked() != p.ustawienia.pomin_ean
+                                else old.pomin_ean
+                            ),
+                        )
+                        if updated != old or not tylko_puste.isChecked():
+                            updates[row] = updated
+                except BladAllegro as exc:
+                    self.info.setText(str(exc))
+                    return
+                if not updates:
+                    self.info.setText(
+                        "Nie zmieniono parametrów. Wybrane pola mają już wartości lub źródła."
                     )
-                self._uniewaznij_wiersze(rows)
+                    return
+                self.ustawienia.update(updates)
+                self._uniewaznij_wiersze(tuple(updates))
+                zakres = "Zmienione oferty" if tylko_puste.isChecked() else "Oferty"
                 self._potwierdz_ustawienia(
-                    f"✓ Zastosowano parametry • Pola: {len(chosen)} • Oferty: {len(rows)}. "
-                    "Parametry zatwierdzone w paczce. Oferty nie zostały wysłane."
+                    f"✓ Zastosowano parametry • Pola: {len(chosen)} • "
+                    f"{zakres}: {len(updates)}. "
+                    + ("Uzupełniono tylko braki. " if tylko_puste.isChecked() else "")
+                    + "Pozostałe wartości zachowano. Oferty nie zostały wysłane."
                 )
             else:
                 self._zastosuj_parametry(

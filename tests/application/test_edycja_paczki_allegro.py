@@ -67,3 +67,44 @@ def test_automatyczne_sku_ean_sa_per_oferta_i_mozna_je_zmienic(nowe_produkty_fix
     assert dict(manual.ustawienia.wartosci)["kod"] == "własny"
     assert dict(manual.ustawienia.wartosci)["ean"] == ""
     assert "POST" not in api.calls
+
+
+def test_uzupelnianie_pustych_zachowuje_wartosci_i_zrodla(nowe_produkty_fixture):
+    from vexlab.przypadki_uzycia.edycja_paczki_allegro import uzupelnij_puste_parametry
+
+    _, api, _, _, _, u = nowe_produkty_fixture
+    u = replace(
+        u,
+        nowy=True,
+        kategoria="123",
+        wartosci=(("11323", "11323_1"),),
+        zrodla=(("kod", "sku"),),
+        cena="199.00",
+        ilosc=7,
+    )
+    changed = uzupelnij_puste_parametry(
+        u, api.produkt, (("11323", "INNY"), ("kod", "WSPOLNY"), ("ean", "5901234123457")), ()
+    )
+    assert changed == u  # Stan, jawne SKU i domyślny EAN pozostają własne.
+    blank = replace(u, wartosci=(("kod", "  "),), zrodla=())
+    filled = uzupelnij_puste_parametry(blank, api.produkt, (("kod", "NOWY"),), ())
+    assert dict(filled.wartosci)["kod"] == "NOWY"
+    assert filled.cena == "199.00" and filled.ilosc == 7
+
+
+def test_uzupelnianie_brakow_nie_przenosi_innej_kategorii(nowe_produkty_fixture):
+    from vexlab.przypadki_uzycia.edycja_paczki_allegro import uzupelnij_puste_parametry
+
+    _, api, _, _, _, u = nowe_produkty_fixture
+    u = replace(u, nowy=True, kategoria="456")
+    with pytest.raises(BladAllegro, match="innej kategorii"):
+        uzupelnij_puste_parametry(u, api.produkt, (("11323", "11323_1"),), ())
+
+
+def test_katalogowe_parametry_produktu_nie_sa_edytowane_trybem_brakow(nowe_produkty_fixture):
+    from vexlab.przypadki_uzycia.edycja_paczki_allegro import uzupelnij_puste_parametry
+
+    _, api, _, _, _, u = nowe_produkty_fixture
+    u = replace(u, nowy=False, produkt=api.produkt.id)
+    with pytest.raises(BladAllegro, match="spoza tej grupy"):
+        uzupelnij_puste_parametry(u, api.produkt, (("kod", "NIEZMIENIAJ"),), ())

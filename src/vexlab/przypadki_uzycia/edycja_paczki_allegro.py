@@ -4,7 +4,11 @@ from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from vexlab.przypadki_uzycia.allegro import BladAllegro
-from vexlab.przypadki_uzycia.nowe_szkice_allegro import UstawieniaSzkicu
+from vexlab.przypadki_uzycia.nowe_szkice_allegro import (
+    ProduktSzkicu,
+    UstawieniaSzkicu,
+    domyslne_zrodlo,
+)
 from vexlab.przypadki_uzycia.paczki_ofert import OfertaPodglad
 
 
@@ -77,3 +81,32 @@ def zmien_parametry(
         sources.pop(ident, None)
     sources.update(zrodla)
     return replace(u, wartosci=tuple(values.items()), zrodla=tuple(sources.items()))
+
+
+def uzupelnij_puste_parametry(
+    u: UstawieniaSzkicu,
+    produkt: ProduktSzkicu,
+    wartosci: tuple[tuple[str, str], ...],
+    zrodla: tuple[tuple[str, str], ...],
+) -> UstawieniaSzkicu:
+    """Uzupełnia wskazane braki, chroniąc wartości i jawne/domyślne źródła."""
+    if u.nowy and u.kategoria != produkt.kategoria:
+        raise BladAllegro("EDYCJA", "Parametry pochodzą z innej kategorii.")
+    if not u.nowy and u.produkt and u.produkt != produkt.id:
+        raise BladAllegro("EDYCJA", "Parametry pochodzą z innego produktu katalogowego.")
+    allowed = {p.id: p for p in produkt.parametry if u.nowy or not p.produktowy}
+    requested = {k for k, _ in (*wartosci, *zrodla)}
+    if not requested.issubset(allowed):
+        raise BladAllegro("EDYCJA", "Wybór obejmuje parametry spoza tej grupy.")
+    old_values, old_sources = dict(u.wartosci), dict(u.zrodla)
+    empty = set()
+    for ident in requested:
+        if old_values.get(ident, "").strip() or old_sources.get(ident):
+            continue
+        default = domyslne_zrodlo(allowed[ident]) if u.nowy else ""
+        if ident not in old_values and default and not (default == "ean" and u.pomin_ean):
+            continue
+        empty.add(ident)
+    return zmien_parametry(
+        u, tuple(v for v in wartosci if v[0] in empty), tuple(v for v in zrodla if v[0] in empty)
+    )

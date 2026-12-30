@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from PySide6.QtWidgets import QCheckBox, QDialog, QInputDialog
+from PySide6.QtWidgets import QCheckBox, QDialog
 
 from tests.gui.test_nowe_szkice_allegro import panel, wykonaj
 from vexlab.przypadki_uzycia.kategorie_paczki_allegro import dobierz_kategorie
@@ -29,7 +29,7 @@ def test_allegro_dobiera_kazdy_produkt_osobno_i_parametry_nie_przeciekaja(
     wykonaj(jobs)
     assert [w._ustawienia(i).kategoria for i in range(2)] == ["123", "456"]
     assert not w.plany and "POST" not in api.calls
-    monkeypatch.setattr(QInputDialog, "getItem", lambda *a: (a[3][1], True))
+    monkeypatch.setattr("vexlab.gui.nowe_szkice_allegro.wybierz_grupe", lambda *a: 1)
 
     def accept(dialog):
         dialog.findChild(QCheckBox, "pomin_ean_allegro").setChecked(True)

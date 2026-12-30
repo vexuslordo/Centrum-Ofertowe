@@ -58,3 +58,5 @@ Kontrola danych przed wysyłką, wyniki pozycji na żywo oraz akcje Popraw błę
 Roboczo dodano [trwałe wznawianie konfiguracji Allegro i kontrolę zdjęć](docs/WZNOWIENIE_PACZKI.md). Wczytaj tę samą paczkę i wybierz Przywróć robocze; wcześniejsze próby wymagają odczytu wyników.
 
 Roboczo: [mała partia szkiców Allegro z podglądem i osobną kontynuacją](docs/MALA_PARTIA_ALLEGRO.md).
+
+Roboczo: [parametry mieszanej paczki i uzupełnianie wyłącznie pustych pól](docs/PARAMETRY_MIESZANEJ_PACZKI.md).

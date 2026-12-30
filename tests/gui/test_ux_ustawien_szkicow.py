@@ -1,12 +1,22 @@
 from dataclasses import replace
 
+import pytest
 from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QDialogButtonBox, QPushButton, QWidget
 
 from tests.gui import test_osadzone_przygotowanie as przygotowanie
 from tests.gui.test_nowe_szkice_allegro import panel, wykonaj
+from vexlab.gui.design_system import zastosuj_motyw
 from vexlab.gui.ustawienia_sprzedazy_allegro import DaneSprzedazyAllegro
+from vexlab.przypadki_uzycia.powloka import Motyw
 
 osadzone = przygotowanie.osadzone
+
+
+@pytest.fixture(autouse=True)
+def motyw_przed_formularzami(qapp):
+    # OknoVexLab inicjalizuje styl przed otwieraniem formularzy. Odtwarzamy ten
+    # start także w testach izolowanych widgetów, zanim powstaną połączenia Qt.
+    zastosuj_motyw(qapp, Motyw.CIEMNY)
 
 
 def test_gpsr_pokazuje_postep_i_prowadzi_do_brakujacego_pola(qtbot, sprzedaz_fixture):
