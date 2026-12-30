@@ -1003,3 +1003,5 @@ Po zgłoszeniu limitu przy doborze kategorii: zachować częściowo odczytane pr
 0.103.16: polecenie „poporszę paczkę” zatwierdza jedno wydanie poprawki limitu doboru kategorii, obejmujące całość 0.103.15. docs/POPRAWKA_0_103_16.md. Bez automatycznych wydań po kolejnych edycjach.
 
 Po zgłoszeniu „sesja staje się szybko nieaktualna”: automatyczne odnowienie zapamiętanego połączenia Allegro nie może chwilowo odłączać konta i blokować konfiguratora. Odnowienie w tle z kontrolą konta/środowiska/aplikacji; osobny sygnał, token przejmowany po zakończeniu bieżącej pracy. Zachować blokadę rzeczywistej zmiany konta/rozłączenia, generacje i rejestr zapisów. docs/ODNOWIENIE_SESJI_KONFIGURATORA.md. Bez nowej paczki do osobnego polecenia.
+
+0.103.17: polecenie „paczka” zatwierdza jedno wydanie odnowienia sesji bez blokowania konfiguratora. Zawiera całość 0.103.16; docs/POPRAWKA_0_103_17.md. Bez automatycznych wydań po dalszych edycjach.

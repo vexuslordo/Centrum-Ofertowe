@@ -64,6 +64,9 @@ def main() -> int:
         if archive.testzip() is not None:
             raise RuntimeError("Niepoprawna suma pliku w ZIP")
         for wymagany in (
+            "docs/POPRAWKA_0_103_17.md",
+            "docs/ODNOWIENIE_SESJI_KONFIGURATORA.md",
+            "tests/gui/test_odnowienie_sesji_okna.py",
             "docs/POPRAWKA_0_103_16.md",
             "docs/LIMIT_DOBORU_KATEGORII.md",
             "docs/POPRAWKA_0_103_15.md",
