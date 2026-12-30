@@ -292,3 +292,19 @@ def test_edytor_kodow_dostaje_sku_ean_i_dopasowane_id(dialog, monkeypatch):
     offer = w.dane[0][0]
     assert captured == [(("123",), {"123": (offer.sku, offer.ean)})]
     assert not w.trwa and not jobs and api.patches == 0
+
+
+def test_kandydaci_z_duplikatow_nie_wybieraja_wieloznacznego_celu(dialog):
+    from vexlab.przypadki_uzycia.duplikaty_allegro import IstniejacaOferta
+
+    w, jobs, api = dialog
+    offer = w.dane[0][0]
+    w.ustaw_kandydatow(
+        0,
+        (
+            IstniejacaOferta("123", offer.tytul, offer.sku, "ACTIVE"),
+            IstniejacaOferta("456", offer.tytul, offer.sku, "ACTIVE"),
+        ),
+    )
+    assert w.cele[0].count() == 2 and not w.ident(0)
+    assert not jobs and api.patches == 0

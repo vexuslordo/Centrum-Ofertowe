@@ -386,26 +386,28 @@ class AktualizacjaPaczkiAllegro(QDialog):
 
         self.uruchom(run, done, failed)
 
+    def ustaw_kandydatow(self, row: int, items: tuple[IstniejacaOferta, ...]) -> None:
+        combo = self.cele[row]
+        combo.blockSignals(True)
+        combo.clear()
+        for item in items:
+            status = {"ACTIVE": "Aktywna", "INACTIVE": "Szkic"}.get(item.status, item.status)
+            combo.addItem(item.ident, item.ident)
+            combo.setItemData(
+                combo.count() - 1, status + " · " + item.tytul, Qt.ItemDataRole.ToolTipRole
+            )
+        auto = self.serwis.automatyczny(self.dane[row][0], items)
+        combo.setCurrentIndex(
+            next((i for i in range(combo.count()) if combo.itemData(i) == auto), -1)
+        )
+        combo.blockSignals(False)
+        self.wynik(row, "Dopasowano SKU" if auto else "Wybierz ofertę lub wpisz ID")
+
     def dopasowanie(self) -> None:
         self.uniewaznij()
 
         def ok(row: int, value: object) -> None:
-            items = cast(tuple[IstniejacaOferta, ...], value)
-            combo = self.cele[row]
-            combo.blockSignals(True)
-            combo.clear()
-            for item in items:
-                status = {"ACTIVE": "Aktywna", "INACTIVE": "Szkic"}.get(item.status, item.status)
-                combo.addItem(item.ident, item.ident)
-                combo.setItemData(
-                    combo.count() - 1, status + " · " + item.tytul, Qt.ItemDataRole.ToolTipRole
-                )
-            auto = self.serwis.automatyczny(self.dane[row][0], items)
-            combo.setCurrentIndex(
-                next((i for i in range(combo.count()) if combo.itemData(i) == auto), -1)
-            )
-            combo.blockSignals(False)
-            self.wynik(row, "Dopasowano SKU" if auto else "Wybierz ofertę lub wpisz ID")
+            self.ustaw_kandydatow(row, cast(tuple[IstniejacaOferta, ...], value))
 
         self.seria(
             self.wybrane(),

@@ -42,3 +42,21 @@ Brak migracji i nowych zależności. Nie wykonywano rzeczywistych zapisów na ko
 Przeprowadzono pełny zakres lokalnych kontroli projektu z modułami GUI w osobnych procesach oraz ponowne kontrole zmienionych modułów. Ruff/format, mypy, Bandit i 7 kontraktów importów poprawne. W pełnym przebiegu zaktualizowano dwie stare asercje oczekujące „Już na Allegro” do obowiązującego statusu ACTIVE „Opublikowane”; ponowny przebieg modułu poprawny. Nowe testy obejmują weryfikację HTTP PATCH, zachowanie chronionych pól, zdjęcia/opis, kontekst konta, konflikt po przesłaniu zdjęć, timeout i HTTP 202, podrobiony plan, błędne dane i walutę, zakres, niejednoznaczność i dwa wiersze z jednym celem, zgodę i zamykanie podczas pracy. Sprawdzono okno w obu motywach przy 900×720, 1366×768 i 1920×1080. Testy Qt offscreen nie zastępują odbioru natywnego Windows/DPI.
 
 Weryfikacja korekt po 0.103.11: testy kliknięcia w nazwę SKU, częściowego zakresu z jawnym pominięciem niedopasowanych pozycji, pól kodów osobno/razem i zachowania pustych kodów, przekazania ID do edytora, wizualnego podglądu z rzeczywistym QPixmap ze zdjęcia syntetycznego, obu motywów i trzech rozmiarów okna, aktualizacji samego opisu bez galerii. Kontrole integracji osadzonego przygotowania i istniejącego API edycji również poprawne. Ruff/format, mypy, Bandit i granice warstw poprawne. Bez rzeczywistych zapisów Allegro w testach.
+
+## Propozycja po wykryciu istniejącej oferty
+
+Sprawdzenie duplikatów oraz kontrola przed nowym POST proponują przejście do
+aktualizacji znalezionych pozycji. Domyślna odpowiedź to Nie: oferta pozostaje
+bez zmian. Tak otwiera istniejący edytor wyłącznie dla wykrytych pozycji;
+użytkownik wybiera pola, pobiera wizualny podgląd i osobno zatwierdza zapis.
+Nie powstaje drugi mechanizm PATCH. Zachowane są ID, status publikacji,
+obecna galeria przy braku zdjęć i blokady niepewnych zapisów.
+
+Pełna lista kandydatów ze sprawdzenia duplikatów jest przekazana edytorowi.
+Przy wykryciu podczas serii raportowe pierwsze ID nie jest automatycznie
+wybierane jako cel: należy użyć dopasowania w edytorze. Wieloznaczne wyniki
+wymagają wyboru celu. Pytanie dla tego samego zestawu dopasowań pojawia się
+raz na sesję; ponowne otwarcie pozostaje dostępne przez Aktualizuj z paczki.
+Po zakończeniu bieżącej serii pytanie nie wstrzymuje innych nowych ofert.
+Zmiana robocza bez nowej paczki. Testy na syntetycznych danych, bez zapisu na
+rzeczywistym koncie Allegro.

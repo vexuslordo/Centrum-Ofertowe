@@ -218,6 +218,7 @@ class DialogNowychSzkicow(QDialog):
         self.szablony_ofert = szablony_ofert
         self.kontrola_duplikatow = duplikaty
         self.duplikaty: dict[int, tuple[IstniejacaOferta, ...]] = {}
+        self._zapytane_duplikaty: set[tuple[int, tuple[str, ...]]] = set()
         self.stop = Event()
         self.obrazy = ObrazyOferty(self, zdjecia, uruchom, miniatury=True)
         self._miniatury: dict[int, str] = {}
@@ -726,6 +727,11 @@ class DialogNowychSzkicow(QDialog):
         )
         if not rows:
             return
+        self._otworz_aktualizacje(rows)
+
+    def _otworz_aktualizacje(self, rows: tuple[int, ...]) -> None:
+        if self.aktualizacja_paczki is None or self.trwa or self.nieaktualny:
+            return
         data = tuple(
             (
                 replace(self.oferty[i], cena=self._ustawienia(i).cena or self.oferty[i].cena),
@@ -745,6 +751,11 @@ class DialogNowychSzkicow(QDialog):
             edycja=self.edycja_paczki,
         )
 
+        for row, source in enumerate(rows):
+            items = self.duplikaty.get(source, ())
+            if items:
+                dialog.ustaw_kandydatow(row, items)
+
         def busy(value: bool) -> None:
             self.etap_postepu = "Aktualizacja ofert z paczki"
             self.trwa = value
@@ -756,6 +767,40 @@ class DialogNowychSzkicow(QDialog):
         dialog.praca_zmieniona.connect(busy)
         dialog.exec()
         dialog.deleteLater()
+
+    def _zaproponuj_aktualizacje(self, rows: tuple[int, ...]) -> None:
+        if self.trwa or self.nieaktualny or self.stop.is_set() or self.aktualizacja_paczki is None:
+            return
+        keys = {
+            i: tuple(x.ident for x in self.duplikaty[i])
+            if self.duplikaty.get(i)
+            else (self.wyniki[i].ident,)
+            for i in rows
+            if self.duplikaty.get(i)
+            or (
+                i < len(self.wyniki)
+                and self.wyniki[i].stan == "Już na Allegro"
+                and self.wyniki[i].ident
+            )
+        }
+        pending = tuple(i for i, ids in keys.items() if (i, ids) not in self._zapytane_duplikaty)
+        if not pending:
+            return
+        self._zapytane_duplikaty.update((i, keys[i]) for i in pending)
+        answer = QMessageBox.question(
+            self,
+            "Istniejące oferty Allegro",
+            f"Znaleziono istniejące oferty dla {len(pending)} pozycji paczki. "
+            "Czy chcesz przejść do aktualizacji ich danych i zdjęć?\n\n"
+            "Wybierzesz oferty i pola, zobaczysz podgląd i osobno zatwierdzisz zapis. "
+            "ID i status publikacji pozostaną zachowane. "
+            "Brak zdjęć w paczce zachowa obecną galerię.\n"
+            "Nie — pomiń aktualizację i pozostaw oferty bez zmian.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self._otworz_aktualizacje(pending)
 
     def _menu_dzialan(self) -> None:
         self.kategorie_paczki_akcja.setEnabled(not self.trwa and not self.nieaktualny)
@@ -2888,8 +2933,10 @@ class DialogNowychSzkicow(QDialog):
             self.info.setText(
                 f"Sprawdzono konto: {len(rows)} pozycji. "
                 f"Znaleziono istniejące oferty dla {sum(bool(x) for x in matches)} pozycji. "
-                "Znalezione pozycje zostaną pominięte. Wybierz wiersz, aby zobaczyć ID i status."
+                "Istniejące oferty można zaktualizować po zatwierdzeniu podglądu."
             )
+
+            QTimer.singleShot(0, lambda: self._zaproponuj_aktualizacje(rows))
 
         self._zadanie(
             lambda: kontrola.sprawdz(self.sesja, tuple(self.oferty[i] for i in rows)), gotowe
@@ -3133,6 +3180,8 @@ class DialogNowychSzkicow(QDialog):
 
         def gotowe(w: object) -> None:
             self.wyniki = cast(tuple[WynikTworzenia, ...], w)
+            if not sprawdzenie:
+                QTimer.singleShot(0, lambda: self._zaproponuj_aktualizacje(rows))
             if lokalny is not None:
                 self.katalog_zmieniony.emit()
             self._pokaz_wyniki()
