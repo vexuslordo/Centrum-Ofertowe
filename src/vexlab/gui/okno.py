@@ -1029,9 +1029,11 @@ class OknoVexLab(QMainWindow):
                 d.zmiana_sesji()
 
         self.strona_allegro.stan.connect(stan)
+        self.strona_allegro.sesja_odnowiona.connect(d.odnow_sesje)
 
         def zamknieto(_: int) -> None:
             self.strona_allegro.stan.disconnect(stan)
+            self.strona_allegro.sesja_odnowiona.disconnect(d.odnow_sesje)
             self.dialog_nowych_szkicow = None
             paczki = getattr(self, "strona_paczek", None)
             if paczki is not None:

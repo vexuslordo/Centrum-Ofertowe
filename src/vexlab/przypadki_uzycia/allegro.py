@@ -71,6 +71,15 @@ class SesjaAllegro:
     aplikacja: AplikacjaAllegro | None = field(default=None, repr=False)
 
 
+def kontynuacja_sesji(stara: SesjaAllegro, nowa: SesjaAllegro) -> bool:
+    """Odnowienie poświadczeń nie może zmieniać konta, środowiska lub uprawnień."""
+    return (
+        stara.konto.id == nowa.konto.id
+        and stara.srodowisko == nowa.srodowisko
+        and stara.aplikacja == nowa.aplikacja
+    )
+
+
 class StatusOfertyAllegro(Enum):
     SZKIC = "INACTIVE"
     AKTYWNA = "ACTIVE"

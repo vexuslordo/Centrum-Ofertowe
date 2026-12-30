@@ -1001,3 +1001,5 @@ Właściciel zlecił propozycję aktualizacji po wykryciu istniejącej własnej 
 Po zgłoszeniu limitu przy doborze kategorii: zachować częściowo odczytane propozycje i ręczne ustawienia wstrzymanych pozycji; kontynuować pozostałe po jawnym kliknięciu. Odczyty przygotowania respektują Retry-After HTTP429 w obrębie sesji/hosta (fallback60s), bez automatycznych ponowień i zapisów. docs/LIMIT_DOBORU_KATEGORII.md. Poprawka robocza po 0.103.15, bez nowej paczki do osobnego polecenia.
 
 0.103.16: polecenie „poporszę paczkę” zatwierdza jedno wydanie poprawki limitu doboru kategorii, obejmujące całość 0.103.15. docs/POPRAWKA_0_103_16.md. Bez automatycznych wydań po kolejnych edycjach.
+
+Po zgłoszeniu „sesja staje się szybko nieaktualna”: automatyczne odnowienie zapamiętanego połączenia Allegro nie może chwilowo odłączać konta i blokować konfiguratora. Odnowienie w tle z kontrolą konta/środowiska/aplikacji; osobny sygnał, token przejmowany po zakończeniu bieżącej pracy. Zachować blokadę rzeczywistej zmiany konta/rozłączenia, generacje i rejestr zapisów. docs/ODNOWIENIE_SESJI_KONFIGURATORA.md. Bez nowej paczki do osobnego polecenia.

@@ -34,6 +34,7 @@ from vexlab.przypadki_uzycia.allegro import (
     StatusOfertyAllegro,
     StronaSzkicowAllegro,
     SzczegolySzkicuAllegro,
+    kontynuacja_sesji,
 )
 from vexlab.przypadki_uzycia.podglad_zdjec import PodgladZdjec
 from vexlab.przypadki_uzycia.propozycje_szkicow import PropozycjeSzkicow
@@ -41,6 +42,7 @@ from vexlab.przypadki_uzycia.zapis_szkicu_allegro import ZapiszSzkicAllegro
 
 
 class StronaAllegro(QWidget):
+    sesja_odnowiona = Signal(object, object)
     postep_listy = Signal(int, int, int)
     stan = Signal(str)
     ustawienia_zadane = Signal()
@@ -89,6 +91,8 @@ class StronaAllegro(QWidget):
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self._sprawdz)
+        self._odnawianie = False
+        self._ponow_odnowienie = 0.0
         self.wygasanie = QTimer(self)
         self.wygasanie.setInterval(1000)
         self.wygasanie.timeout.connect(self._waznosc)
@@ -455,6 +459,8 @@ class StronaAllegro(QWidget):
         )
 
     def _polaczono(self, sesja: SesjaAllegro, zapisano: bool) -> None:
+        self._odnawianie = False
+        self._ponow_odnowienie = 0.0
         self._zmiana_uprawnien = False
         self.sesja = sesja
         if sesja.aplikacja is not None:
@@ -480,7 +486,7 @@ class StronaAllegro(QWidget):
         self.pobierz(0)
 
     def przywroc(self) -> None:
-        if self.trwa or not self.serwis.mozna_zapamietac:
+        if self.trwa or self._odnawianie or not self.serwis.mozna_zapamietac:
             return
         if self.podglad is not None:
             self.podglad.close()
@@ -588,7 +594,10 @@ class StronaAllegro(QWidget):
             self._anuluj_zmiane("Nie zmieniono uprawnień. " + komunikat)
             return
         if self.aplikacja is None and self.zapamietane and kod in {"WYGASLA", "AUTORYZACJA"}:
-            self.przywroc()
+            if self.sesja is not None:
+                self._odnow_w_tle()
+            else:
+                self.przywroc()
             return
         if self.aplikacja is not None or kod in {"WYGASLA", "AUTORYZACJA"}:
             self.anuluj()
@@ -841,7 +850,57 @@ class StronaAllegro(QWidget):
             lambda: self._szczegoly_oferty(sesja, ident), gotowe, lambda k, m: self._blad(gen, k, m)
         )
 
+    def _odnow_w_tle(self) -> None:
+        previous, gen = self.sesja, self.generacja
+        if previous is None or self._odnawianie:
+            return
+        self._odnawianie = True
+
+        def done(value: object) -> None:
+            if gen != self.generacja or self.sesja is not previous:
+                return
+            self._odnawianie = False
+            current = cast(SesjaAllegro | None, value)
+            if (
+                current is None
+                or not kontynuacja_sesji(previous, current)
+                or current.wygasa <= self.serwis.teraz()
+            ):
+                self.anuluj()
+                self._komunikat("Nie potwierdzono odnowienia tego samego konta Allegro.")
+                return
+            self.sesja = current
+            self._ponow_odnowienie = self.serwis.teraz() + 60
+            self.sesja_odnowiona.emit(previous, current)
+            self._komunikat("Odnowiono połączenie Allegro. Ustawienia paczki zachowane.")
+
+        def failed(code: str, message: str) -> None:
+            if gen != self.generacja or self.sesja is not previous:
+                return
+            self._odnawianie = False
+            self._ponow_odnowienie = self.serwis.teraz() + 60
+            if (
+                code in {"AUTORYZACJA", "WYGASLA", "KONTO"}
+                or self.serwis.teraz() >= previous.wygasa
+            ):
+                self.anuluj()
+            self._komunikat("Nie odnowiono połączenia Allegro. " + message)
+
+        self.uruchom(self.serwis.przywroc, done, failed)
+
     def _waznosc(self) -> None:
+        if self._odnawianie:
+            return
+        if (
+            self.sesja is not None
+            and self.zapamietane
+            and 0 < self.sesja.wygasa - self.serwis.teraz() <= 120
+            and self.serwis.teraz() >= self._ponow_odnowienie
+            and not self.trwa
+            and not self._zmiana_uprawnien
+        ):
+            self._odnow_w_tle()
+            return
         if (
             self.sesja is not None
             and self.serwis.teraz() >= self.sesja.wygasa
@@ -849,12 +908,13 @@ class StronaAllegro(QWidget):
             and not self._zmiana_uprawnien
         ):
             if self.zapamietane:
-                self.przywroc()
+                self._odnow_w_tle()
                 return
             self.anuluj()
             self._komunikat("Sesja wygasła. Połącz konto ponownie.")
 
     def anuluj(self) -> None:
+        self._odnawianie = False
         self._zmiana_uprawnien = False
         self.obszar.ustaw_konto(None)
         self._anuluj_panel()

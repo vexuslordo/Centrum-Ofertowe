@@ -69,7 +69,7 @@ from vexlab.gui.ustawienia_sprzedazy_allegro import DaneSprzedazyAllegro
 from vexlab.gui.vat_allegro import VATAllegro
 from vexlab.gui.wybor_kategorii_allegro import WyborKategoriiAllegro
 from vexlab.przypadki_uzycia.aktualizacja_paczki_allegro import AktualizujPaczkeAllegro
-from vexlab.przypadki_uzycia.allegro import BladAllegro, SesjaAllegro
+from vexlab.przypadki_uzycia.allegro import BladAllegro, SesjaAllegro, kontynuacja_sesji
 from vexlab.przypadki_uzycia.duplikaty_allegro import (
     IstniejacaOferta,
     SprawdzDuplikatyAllegro,
@@ -209,6 +209,7 @@ class DialogNowychSzkicow(QDialog):
         self._odrzucone_kategorie: set[int] = set()
         self.nazwy_kategorii: dict[str, str] = {}
         self.trwa = self.nieaktualny = False
+        self._odnowiona_sesja: SesjaAllegro | None = None
         self._potwierdzenie_ustawien = False
         self.rabaty = RabatyPrzygotowania(self)
         self._blad_operacji = ""
@@ -1794,6 +1795,7 @@ class DialogNowychSzkicow(QDialog):
                 widget.setAccessibleName(self._opis_gotowosci().replace("\n", " — "))
 
     def _przyciski(self) -> None:
+        self._zastosuj_odnowienie()
         self.szczegoly_przycisk.setEnabled(bool(self.wyniki) and not self.trwa)
         self.zapis_lokalny.setEnabled(not self.trwa and not self.nieaktualny)
         self.producent_lokalny.setEnabled(
@@ -1860,6 +1862,21 @@ class DialogNowychSzkicow(QDialog):
     def uniewaznij(self) -> None:
         self._uniewaznij_wiersze(tuple(range(len(self.oferty))))
 
+    def odnow_sesje(self, stara: SesjaAllegro, nowa: SesjaAllegro) -> None:
+        previous = self._odnowiona_sesja or self.sesja
+        if self.nieaktualny:
+            return
+        if previous is not stara or not kontynuacja_sesji(stara, nowa):
+            self.zmiana_sesji()
+            return
+        self._odnowiona_sesja = nowa
+        self._zastosuj_odnowienie()
+
+    def _zastosuj_odnowienie(self) -> None:
+        if not self.trwa and not self.nieaktualny and self._odnowiona_sesja is not None:
+            self.sesja = self._odnowiona_sesja
+            self._odnowiona_sesja = None
+
     def zmiana_sesji(self) -> None:
         self._robocze_sprzedazy.clear()
         self.nieaktualny = True
@@ -1895,6 +1912,7 @@ class DialogNowychSzkicow(QDialog):
             if not self.stop.is_set():
                 self.pasek.setValue(self.pasek.maximum())
             self.trwa = False
+            self._zastosuj_odnowienie()
             self._wysylany_indeks = None
             self.pasek.hide()
             sukces(wynik)
@@ -1921,6 +1939,7 @@ class DialogNowychSzkicow(QDialog):
                     ),
                 )
             self.trwa = False
+            self._zastosuj_odnowienie()
             self._wysylany_indeks = None
             self.pasek.hide()
             self.info.setText(opis if len(opis) <= 180 else opis[:180] + "… Pełny powód powyżej.")

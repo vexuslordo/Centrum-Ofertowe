@@ -196,10 +196,10 @@ def test_automatyczne_przywrocenie_i_wygasniecie_odnawiaja_sesje(qtbot):
     jobs[-1][1](StronaSzkicowAllegro((), 0, 0, 50))
     w.serwis.czas = 4000
     w._waznosc()
-    assert w.dysk_trwa and w.sesja is None
+    assert w._odnawianie and w.sesja is not None
     jobs[-1][2]("WYGASLA", "Zgoda cofnięta")
     assert not w.polacz.isEnabled() and w.rozlacz.isEnabled() and w.ponow.isEnabled()
-    assert "Nie udało się wznowić" in w.info.text()
+    assert "Nie odnowiono" in w.info.text()
 
 
 def test_nieudane_zapomnienie_pozwala_ponowic_i_nie_obiecuje_usuniecia(qtbot):
