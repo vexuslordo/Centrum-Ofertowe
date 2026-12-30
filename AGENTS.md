@@ -1005,3 +1005,5 @@ Po zgłoszeniu limitu przy doborze kategorii: zachować częściowo odczytane pr
 Po zgłoszeniu „sesja staje się szybko nieaktualna”: automatyczne odnowienie zapamiętanego połączenia Allegro nie może chwilowo odłączać konta i blokować konfiguratora. Odnowienie w tle z kontrolą konta/środowiska/aplikacji; osobny sygnał, token przejmowany po zakończeniu bieżącej pracy. Zachować blokadę rzeczywistej zmiany konta/rozłączenia, generacje i rejestr zapisów. docs/ODNOWIENIE_SESJI_KONFIGURATORA.md. Bez nowej paczki do osobnego polecenia.
 
 0.103.17: polecenie „paczka” zatwierdza jedno wydanie odnowienia sesji bez blokowania konfiguratora. Zawiera całość 0.103.16; docs/POPRAWKA_0_103_17.md. Bez automatycznych wydań po dalszych edycjach.
+
+Po zgłoszeniu pustych list GPSR z odrzuceniem autoryzacji: nie zamieniać HTTP401 w sześć pustych rejestrów. Zatrzymać odczyt, skorzystać z istniejącego odnowienia połączenia i raz ponowić GET list po przekazaniu nowej sesji. Zachować tekst/wybory formularza, blokadę zmiany konta oraz brak ponawiania zapisów. docs/GPSR_ODNOWIENIE_AUTORYZACJI.md. Poprawka robocza po 0.103.17, bez nowej paczki do polecenia.

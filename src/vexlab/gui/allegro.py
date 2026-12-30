@@ -1,5 +1,6 @@
 """Przestrzeń pracy Allegro i odrębny panel konfiguracji połączenia."""
 
+from collections.abc import Callable
 from dataclasses import replace
 from threading import Event
 from typing import cast
@@ -92,6 +93,7 @@ class StronaAllegro(QWidget):
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self._sprawdz)
         self._odnawianie = False
+        self._sluchacze_odnowienia: list[tuple[Callable[[], None], Callable[[str, str], None]]] = []
         self._ponow_odnowienie = 0.0
         self.wygasanie = QTimer(self)
         self.wygasanie.setInterval(1000)
@@ -481,6 +483,7 @@ class StronaAllegro(QWidget):
             )
         )
         self.stan.emit(f"Allegro: {sesja.konto.login}")
+        self._wynik_odnowienia("AKTUALNOSC", "Połączenie Allegro zostało zmienione.")
         self.wygasanie.start()
         self._przyciski()
         self.pobierz(0)
@@ -850,6 +853,23 @@ class StronaAllegro(QWidget):
             lambda: self._szczegoly_oferty(sesja, ident), gotowe, lambda k, m: self._blad(gen, k, m)
         )
 
+    def odnow_polaczenie(
+        self, sukces: Callable[[], None], blad: Callable[[str, str], None]
+    ) -> None:
+        if self.sesja is None or not self.zapamietane or self._zmiana_uprawnien:
+            blad("AUTORYZACJA", "Połącz ponownie konto Allegro w Ustawieniach.")
+            return
+        self._sluchacze_odnowienia.append((sukces, blad))
+        self._odnow_w_tle()
+
+    def _wynik_odnowienia(self, kod: str = "", opis: str = "") -> None:
+        listeners, self._sluchacze_odnowienia = self._sluchacze_odnowienia, []
+        for success, failure in listeners:
+            if kod:
+                failure(kod, opis)
+            else:
+                success()
+
     def _odnow_w_tle(self) -> None:
         previous, gen = self.sesja, self.generacja
         if previous is None or self._odnawianie:
@@ -873,6 +893,7 @@ class StronaAllegro(QWidget):
             self._ponow_odnowienie = self.serwis.teraz() + 60
             self.sesja_odnowiona.emit(previous, current)
             self._komunikat("Odnowiono połączenie Allegro. Ustawienia paczki zachowane.")
+            self._wynik_odnowienia()
 
         def failed(code: str, message: str) -> None:
             if gen != self.generacja or self.sesja is not previous:
@@ -885,6 +906,7 @@ class StronaAllegro(QWidget):
             ):
                 self.anuluj()
             self._komunikat("Nie odnowiono połączenia Allegro. " + message)
+            self._wynik_odnowienia(code, message)
 
         self.uruchom(self.serwis.przywroc, done, failed)
 
@@ -936,6 +958,7 @@ class StronaAllegro(QWidget):
         self.zakres.setText("Nie pobrano ofert.")
         self._komunikat("Konto niepołączone. Połącz je w Ustawieniach.")
         self.stan.emit("Allegro: niepołączone")
+        self._wynik_odnowienia("AUTORYZACJA", "Połączenie Allegro zostało przerwane.")
         self._przyciski()
 
     def showEvent(self, event: QShowEvent) -> None:

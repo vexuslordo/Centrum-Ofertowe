@@ -61,6 +61,8 @@ class DaneSprzedazyAllegro(QDialog):
         aktualne: Callable[[], bool] | None = None,
         szablony_ofert: SzablonyOfert | None = None,
         zapisz_roboczo: Callable[[UstawieniaSprzedazy], None] | None = None,
+        odnow_polaczenie: Callable[[Callable[[], None], Callable[[str, str], None]], None]
+        | None = None,
     ) -> None:
         super().__init__(parent)
         self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
@@ -68,6 +70,7 @@ class DaneSprzedazyAllegro(QDialog):
         self.setSizeGripEnabled(True)
         self.wynik: UstawieniaSprzedazy | None = None
         self._pobierz, self._uruchom, self._aktualne = pobierz, uruchom, aktualne
+        self._odnow_polaczenie = odnow_polaczenie
         self._zamkniete = self._laduje = False
         self._mozna_zapisac = pobierz is None
         self._slowniki = slowniki
@@ -370,7 +373,7 @@ class DaneSprzedazyAllegro(QDialog):
     def _zakoncz(self, _wynik: int) -> None:
         self._zamkniete = True
 
-    def pobierz_listy(self) -> None:
+    def pobierz_listy(self, po_odnowieniu: bool = False) -> None:
         if self._zamkniete or self._laduje or self._pobierz is None or self._uruchom is None:
             return
         self._laduje = True
@@ -443,7 +446,7 @@ class DaneSprzedazyAllegro(QDialog):
             self.status.setText("\n".join(messages) if messages else "Dane konta pobrane.")
             self.status.setVisible(bool(messages))
 
-        def blad(kod: str, opis: str) -> None:
+        def pokaz_blad(kod: str, opis: str) -> None:
             if not zywe():
                 return
             self._laduje = False
@@ -452,6 +455,25 @@ class DaneSprzedazyAllegro(QDialog):
             self.roboczo.setEnabled(True)
             self.status.show()
             self.status.setText("Nie pobrano ustawień: " + opis + "\nUżyj „Pobierz dane ponownie”.")
+
+        def blad(kod: str, opis: str) -> None:
+            if not zywe():
+                return
+            if (
+                kod in {"AUTORYZACJA", "WYGASLA"}
+                and not po_odnowieniu
+                and self._odnow_polaczenie is not None
+            ):
+                self.status.setText("Odnawianie połączenia Allegro przed pobraniem list…")
+
+                def ponow() -> None:
+                    if zywe():
+                        self._laduje = False
+                        self.pobierz_listy(True)
+
+                self._odnow_polaczenie(ponow, pokaz_blad)
+                return
+            pokaz_blad(kod, opis)
 
         self._uruchom(self._pobierz, sukces, blad)
 

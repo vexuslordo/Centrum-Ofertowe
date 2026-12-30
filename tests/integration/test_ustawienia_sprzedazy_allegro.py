@@ -341,3 +341,13 @@ def test_zmienione_id_lub_core_nie_udaja_utworzenia(sprzedaz_fixture):
     with pytest.raises(BladAllegro, match="nie odpowiada"):
         service.sprawdz(s, p)
     assert api.calls.count("POST") == 1
+
+
+def test_czesciowe_slowniki_przerywaja_po_pierwszym_401(sprzedaz_fixture):
+    s = sprzedaz_fixture[3]
+    transport = Transport(odpowiedz(401, {}))
+    api = NoweSzkiceAPI(transport)
+    with pytest.raises(BladAllegro) as exc:
+        api.slowniki_sprzedazy(s, True, True)
+    assert exc.value.kod == "AUTORYZACJA"
+    assert len(transport.calls) == 1 and api._slowniki is None

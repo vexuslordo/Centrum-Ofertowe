@@ -78,7 +78,7 @@ def pobierz_slowniki(
         try:
             return lista(path, key, paged)
         except BladAllegro as exc:
-            if not czesciowe:
+            if not czesciowe or exc.kod in {"AUTORYZACJA", "WYGASLA", "KONTO", "LIMIT"}:
                 raise
             errors.append((pole, str(exc)))
             return ()

@@ -1006,6 +1006,7 @@ class OknoVexLab(QMainWindow):
             aktualizacja_paczki=self.aktualizacja_paczki_allegro,
             edycja_paczki=self.edycja_ofert_allegro,
             wznowienie=self.wznowienie_paczki,
+            odnow_polaczenie=self.strona_allegro.odnow_polaczenie,
         )
         if waluta and d.waluta.findData(waluta) >= 0:
             d.waluta.setCurrentIndex(d.waluta.findData(waluta))

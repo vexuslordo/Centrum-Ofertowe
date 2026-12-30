@@ -180,9 +180,12 @@ class DialogNowychSzkicow(QDialog):
         aktualizacja_paczki: AktualizujPaczkeAllegro | None = None,
         edycja_paczki: EdytujOfertyAllegro | None = None,
         wznowienie: WznowieniePaczki | None = None,
+        odnow_polaczenie: Callable[[Callable[[], None], Callable[[str, str], None]], None]
+        | None = None,
     ) -> None:
         super().__init__(parent)
         self.wznowienie = wznowienie
+        self._odnow_polaczenie = odnow_polaczenie
         self._zrodlo_wznowienia = oferty
         self._krok_wznowienia = 0
         self.aktualizacja_paczki = aktualizacja_paczki
@@ -1408,6 +1411,7 @@ class DialogNowychSzkicow(QDialog):
             self._robocze_sprzedazy.get(key, self._ustawienia(rows[0]).sprzedaz),
             len(rows),
             pobierz=lambda: self.serwis.api.slowniki_sprzedazy(self.sesja, True, True),
+            odnow_polaczenie=self._odnow_polaczenie,
             uruchom=self.uruchom,
             aktualne=lambda: not self.nieaktualny,
             szablony_ofert=self.szablony_ofert,
