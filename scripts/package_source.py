@@ -64,6 +64,11 @@ def main() -> int:
         if archive.testzip() is not None:
             raise RuntimeError("Niepoprawna suma pliku w ZIP")
         for wymagany in (
+            "docs/POPRAWKA_0_103_15.md",
+            "src/vexlab/przypadki_uzycia/odczyty_paczki.py",
+            "src/vexlab/przypadki_uzycia/przygotowanie_paczki_allegro.py",
+            "src/vexlab/adaptery/pamiec_przygotowania.py",
+            "tests/gui/test_propozycja_aktualizacji_duplikatow.py",
             "docs/POPRAWKA_0_103_14.md",
             "src/vexlab/gui/propozycje_kategorii_paczki.py",
             "docs/POPRAWKA_0_103_13.md",

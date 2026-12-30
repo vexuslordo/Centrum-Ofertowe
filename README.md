@@ -4,10 +4,10 @@ Aplikacja desktopowa dla Windows: produkty i cenniki, przygotowanie ofert Allegr
 
 ## Pobierz program
 
-**Aktualna paczka: [VexLab 0.103.14](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.14)** — dobór kategorii Allegro dla mieszanej paczki produktów.
+**Aktualna paczka: [VexLab 0.103.15](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.15)** — zbiorcze usprawnienia wysyłki i aktualizacji istniejących ofert Allegro.
 
-- [Pobierz VexLab-0.103.14.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.14/pobieranie/VexLab-0.103.14.zip)
-- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.14/pobieranie/VexLab-0.103.14.zip.sha256)
+- [Pobierz VexLab-0.103.15.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.15/pobieranie/VexLab-0.103.15.zip)
+- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.15/pobieranie/VexLab-0.103.15.zip.sha256)
 - [Wszystkie wydania](https://github.com/vexuslordo/Centrum-Ofertowe/releases)
 
 Wybierz powyższy nazwany plik ZIP. Automatyczne archiwa „Source code” nie zastępują paczki programu. Rozpakuj ZIP do osobnego folderu i uruchom **Uruchom VexLab.cmd**. To paczka źródeł z uruchamiaczem, nie instalator Windows. Nie usuwaj katalogu danych użytkownika podczas aktualizacji.
@@ -51,14 +51,16 @@ Od wersji 0.103.11: w konfiguratorze (Produkty Allegro) lub Więcej działań wy
 
 Włączony automat dobiera kategorię Allegro osobno dla każdego produktu przy przygotowaniu, także po wcześniejszym wspólnym przypisaniu. „Dobierz kategorie przez Allegro…” pozwala wcześniej przejrzeć i zatwierdzić propozycje. Mieszana paczka jest konfigurowana bez rozdzielania ZIP; parametry uzupełnia się przez wybór grupy kategorii. [Instrukcja](docs/KATEGORIE_PACZKI_ALLEGRO.md).
 
-## Roboczo: kontrola i obsługa wysyłki Allegro
+## Od 0.103.15: kontrola i obsługa wysyłki Allegro
 
-Kontrola danych przed wysyłką, wyniki pozycji na żywo oraz akcje Popraw błędne / Ponów poprawione. Zmiany lokalne po paczce 0.103.14; nie są jeszcze osobnym wydaniem. [Opis](docs/USPRAWNIENIA_WYSYLKI_ROBOCZE.md).
+Kontrola danych przed wysyłką, wyniki pozycji na żywo oraz akcje Popraw błędne / Ponów poprawione. Zmiany zawarte w paczce 0.103.15. [Opis](docs/USPRAWNIENIA_WYSYLKI_ROBOCZE.md).
 
-Roboczo dodano [trwałe wznawianie konfiguracji Allegro i kontrolę zdjęć](docs/WZNOWIENIE_PACZKI.md). Wczytaj tę samą paczkę i wybierz Przywróć robocze; wcześniejsze próby wymagają odczytu wyników.
+Dodano [trwałe wznawianie konfiguracji Allegro i kontrolę zdjęć](docs/WZNOWIENIE_PACZKI.md). Wczytaj tę samą paczkę i wybierz Przywróć robocze; wcześniejsze próby wymagają odczytu wyników.
 
-Roboczo: [mała partia szkiców Allegro z podglądem i osobną kontynuacją](docs/MALA_PARTIA_ALLEGRO.md).
+W wydaniu 0.103.15: [mała partia szkiców Allegro z podglądem i osobną kontynuacją](docs/MALA_PARTIA_ALLEGRO.md).
 
-Roboczo: [parametry mieszanej paczki i uzupełnianie wyłącznie pustych pól](docs/PARAMETRY_MIESZANEJ_PACZKI.md).
+W wydaniu 0.103.15: [parametry mieszanej paczki i uzupełnianie wyłącznie pustych pól](docs/PARAMETRY_MIESZANEJ_PACZKI.md).
 
-Roboczo: [ograniczone równoległe odczyty przygotowania paczki Allegro](docs/ROWNOLEGLE_ODCZYTY.md), z zachowaniem kolejności produktów i sekwencyjnego tworzenia szkiców.
+W wydaniu 0.103.15: [ograniczone równoległe odczyty przygotowania paczki Allegro](docs/ROWNOLEGLE_ODCZYTY.md), z zachowaniem kolejności produktów i sekwencyjnego tworzenia szkiców.
+
+Wykryta istniejąca oferta może zostać zaktualizowana po pytaniu i zatwierdzeniu podglądu. [Zakres wydania 0.103.15](docs/POPRAWKA_0_103_15.md).
