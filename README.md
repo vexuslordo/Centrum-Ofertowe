@@ -4,10 +4,10 @@ Aplikacja desktopowa dla Windows: produkty i cenniki, przygotowanie ofert Allegr
 
 ## Pobierz program
 
-**Aktualna paczka: [VexLab 0.103.15](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.15)** — zbiorcze usprawnienia wysyłki i aktualizacji istniejących ofert Allegro.
+**Aktualna paczka: [VexLab 0.103.16](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.16)** — zachowanie propozycji i kontynuacja doboru kategorii po limicie Allegro.
 
-- [Pobierz VexLab-0.103.15.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.15/pobieranie/VexLab-0.103.15.zip)
-- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.15/pobieranie/VexLab-0.103.15.zip.sha256)
+- [Pobierz VexLab-0.103.16.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.16/pobieranie/VexLab-0.103.16.zip)
+- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.16/pobieranie/VexLab-0.103.16.zip.sha256)
 - [Wszystkie wydania](https://github.com/vexuslordo/Centrum-Ofertowe/releases)
 
 Wybierz powyższy nazwany plik ZIP. Automatyczne archiwa „Source code” nie zastępują paczki programu. Rozpakuj ZIP do osobnego folderu i uruchom **Uruchom VexLab.cmd**. To paczka źródeł z uruchamiaczem, nie instalator Windows. Nie usuwaj katalogu danych użytkownika podczas aktualizacji.
@@ -64,3 +64,5 @@ W wydaniu 0.103.15: [parametry mieszanej paczki i uzupełnianie wyłącznie pust
 W wydaniu 0.103.15: [ograniczone równoległe odczyty przygotowania paczki Allegro](docs/ROWNOLEGLE_ODCZYTY.md), z zachowaniem kolejności produktów i sekwencyjnego tworzenia szkiców.
 
 Wykryta istniejąca oferta może zostać zaktualizowana po pytaniu i zatwierdzeniu podglądu. [Zakres wydania 0.103.15](docs/POPRAWKA_0_103_15.md).
+
+[Poprawka 0.103.16 — limit doboru kategorii Allegro](docs/POPRAWKA_0_103_16.md).
