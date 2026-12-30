@@ -1,6 +1,7 @@
 """Istniejący katalog, upload URL/JPEG i tworzenie wyłącznie INACTIVE według Swagger."""
 
 import json
+import math
 import re
 import time
 from collections.abc import Iterator
@@ -51,6 +52,8 @@ from vexlab.przypadki_uzycia.zdjecia_ofert import PlikiZdjecOfert, lokalne_zdjec
 class _TransportOdczytow:
     def __init__(self, transport: TransportAllegro, kontekst: local) -> None:
         self.transport, self.kontekst = transport, kontekst
+        self._limit_lock = RLock()
+        self._limity: dict[tuple[str, str], float] = {}
 
     def wyslij(
         self, metoda: str, url: str, naglowki: dict[str, str], dane: bytes | None
@@ -60,7 +63,26 @@ class _TransportOdczytow:
             if metoda != "GET":
                 raise BladAllegro("ODCZYT", "Kontekst odczytów paczki nie pozwala zapisywać ofert.")
             kontrola.sprawdz()
-        return self.transport.wyslij(metoda, url, naglowki, dane)
+        if metoda != "GET":
+            return self.transport.wyslij(metoda, url, naglowki, dane)
+        key = (urlsplit(url).netloc, sha256(naglowki.get("Authorization", "").encode()).hexdigest())
+        with self._limit_lock:
+            remaining = self._limity.get(key, 0) - time.monotonic()
+        if remaining > 0:
+            raise BladAllegro(
+                "LIMIT", f"Limit Allegro (HTTP 429). Spróbuj za {math.ceil(remaining)} s."
+            )
+        response = self.transport.wyslij(metoda, url, naglowki, dane)
+        if response.status == 429:
+            seconds = response.odstep if response.odstep > 0 else 60
+            with self._limit_lock:
+                if len(self._limity) >= 128:
+                    self._limity = {k: v for k, v in self._limity.items() if v > time.monotonic()}
+                if key not in self._limity and len(self._limity) >= 128:
+                    self._limity.pop(min(self._limity, key=lambda k: self._limity[k]))
+                self._limity[key] = max(self._limity.get(key, 0), time.monotonic() + seconds)
+            raise BladAllegro("LIMIT", f"Limit Allegro (HTTP 429). Spróbuj za {seconds} s.")
+        return response
 
 
 class NoweSzkiceAPI(ZapisSzkicuAPI):

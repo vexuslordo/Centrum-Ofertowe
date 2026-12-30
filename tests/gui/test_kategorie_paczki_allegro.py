@@ -175,3 +175,61 @@ def test_odrzucona_propozycja_nie_jest_ponownie_narzucana_przez_automat(
     wykonaj(jobs)
     assert w.plany[0].bledy and not w._mozna_wyslac(0)
     assert "POST" not in nowe_produkty_fixture[1].calls
+
+
+def test_limit_zachowuje_czesciowe_propozycje_i_wznawia_tylko_pozostale(
+    qtbot, nowe_produkty_fixture, monkeypatch
+):
+    from vexlab.przypadki_uzycia.allegro import BladAllegro
+
+    service, api, _, session, offer, settings = nowe_produkty_fixture
+    offers = tuple(replace(offer, sku=str(i), tytul=f"Produkt numer {i}") for i in range(3))
+    w, jobs = panel(qtbot, nowe_produkty_fixture, offers)
+    empty = replace(settings, nowy=True, kategoria="", produkt="")
+    for i in range(3):
+        w.ustawienia[i] = empty
+    calls = []
+    limited = [True]
+
+    def categories(s, title):
+        calls.append(title)
+        if title == offers[1].tytul and limited[0]:
+            raise BladAllegro("LIMIT", "Spróbuj za 60 s.")
+        return (KategoriaSzkicu("123", "Wybrana"),)
+
+    api.kategorie = categories
+    monkeypatch.setattr(QDialog, "exec", lambda _: QDialog.DialogCode.Accepted)
+    w.zaznacz_widoczne()
+    w.dobierz_kategorie_paczki()
+    wykonaj(jobs)
+    assert [w._ustawienia(i).kategoria for i in range(3)] == ["123", "", ""]
+    assert calls == [o.tytul for o in offers[:2]]
+    assert "Pozostało 2" in w.info.text()
+    assert 1 not in w._odrzucone_kategorie and 2 not in w._odrzucone_kategorie
+    limited[0] = False
+    w.dobierz_kategorie_paczki()
+    wykonaj(jobs)
+    assert calls == [offers[0].tytul, offers[1].tytul, offers[1].tytul, offers[2].tytul]
+    assert all(w._ustawienia(i).kategoria == "123" for i in range(3))
+    assert not w._wznowienie_kategorii
+    assert "POST" not in api.calls
+
+
+def test_limit_pierwszej_pozycji_nie_kasuje_recznej_kategorii(
+    qtbot, nowe_produkty_fixture, monkeypatch
+):
+    from vexlab.przypadki_uzycia.allegro import BladAllegro
+
+    _, api, _, _, offer, settings = nowe_produkty_fixture
+    w, jobs = panel(qtbot, nowe_produkty_fixture, (offer,))
+    manual = replace(settings, nowy=True, kategoria="123", produkt="")
+    w.ustawienia[0] = manual
+    api.kategorie = lambda *a: (_ for _ in ()).throw(BladAllegro("LIMIT", "Spróbuj za 7 s."))
+    monkeypatch.setattr(
+        QDialog, "exec", lambda _: (_ for _ in ()).throw(AssertionError("Brak propozycji"))
+    )
+    w.dobierz_kategorie_paczki()
+    wykonaj(jobs)
+    assert w._ustawienia(0) == manual
+    assert "7 s" in w.info.text()
+    assert not w._odrzucone_kategorie

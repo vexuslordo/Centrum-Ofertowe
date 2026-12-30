@@ -53,10 +53,35 @@ def test_ttl_i_odswiezenie_metadanych_nie_uzywaja_starego_wyniku(nowe_szkice_fix
     assert len(t.calls) == 9
 
 
-def test_blad_sugestii_nie_jest_zapamietywany(nowe_szkice_fixture):
+def test_blad_sugestii_nie_jest_zapamietywany(nowe_szkice_fixture, monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr("vexlab.kanaly.nowe_szkice_allegro.time.monotonic", lambda: now[0])
     t = Transport(odpowiedz(429, {}), kategorie())
     api = NoweSzkiceAPI(t)
     s = nowe_szkice_fixture[3]
     with pytest.raises(BladAllegro):
         api.kategorie(s, "Plecak")
+    with pytest.raises(BladAllegro, match="60 s"):
+        api.kategorie(s, "Plecak")
+    assert len(t.calls) == 1
+    now[0] = 61
     assert api.kategorie(s, "Plecak")[0].id == "123" and len(t.calls) == 2
+
+
+def test_retry_after_blokuje_odczyty_tylko_wlasciwej_sesji(nowe_szkice_fixture, monkeypatch):
+    from vexlab.przypadki_uzycia.allegro import OdpowiedzAllegro
+
+    now = [0.0]
+    monkeypatch.setattr("vexlab.kanaly.nowe_szkice_allegro.time.monotonic", lambda: now[0])
+    t = Transport(OdpowiedzAllegro(429, b"{}", odstep=7), kategorie(), kategorie())
+    api = NoweSzkiceAPI(t)
+    s = nowe_szkice_fixture[3]
+    with pytest.raises(BladAllegro, match="7 s"):
+        api.kategorie(s, "Pierwszy")
+    with pytest.raises(BladAllegro, match="7 s"):
+        api.kategorie(s, "Drugi")
+    assert len(t.calls) == 1
+    api.kategorie(replace(s, token="inna-testowa-sesja"), "Drugi")
+    now[0] = 8
+    api.kategorie(s, "Drugi")
+    assert len(t.calls) == 3

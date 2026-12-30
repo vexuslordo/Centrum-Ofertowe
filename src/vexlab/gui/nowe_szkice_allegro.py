@@ -218,6 +218,7 @@ class DialogNowychSzkicow(QDialog):
         self.szablony_ofert = szablony_ofert
         self.kontrola_duplikatow = duplikaty
         self.duplikaty: dict[int, tuple[IstniejacaOferta, ...]] = {}
+        self._wznowienie_kategorii: dict[int, tuple[OfertaPodglad, UstawieniaSzkicu]] = {}
         self._zapytane_duplikaty: set[tuple[int, tuple[str, ...]]] = set()
         self.stop = Event()
         self.obrazy = ObrazyOferty(self, zdjecia, uruchom, miniatury=True)
@@ -2301,6 +2302,11 @@ class DialogNowychSzkicow(QDialog):
         rows = self.wybrane() or tuple(
             i for i in range(len(self.oferty)) if not self.tabela.isRowHidden(i)
         )
+        rows = tuple(
+            i
+            for i in rows
+            if self._wznowienie_kategorii.get(i) != (self.oferty[i], self._ustawienia(i))
+        )
         if not rows or not self._sprawdz_edycje(rows):
             return
         snapshot = tuple((self.oferty[i], self._ustawienia(i)) for i in rows)
@@ -2313,6 +2319,10 @@ class DialogNowychSzkicow(QDialog):
             ):
                 return
             results = cast(tuple[DoborKategorii, ...], value)
+            paused = tuple(r for r in results if r.wstrzymano)
+            if all(r.wstrzymano for r in results) and paused:
+                self.info.setText(paused[0].komunikat + " Kliknij dobór ponownie po odczekaniu.")
+                return
             choices = sprawdz_propozycje(
                 self, tuple(self.oferty[i] for i in rows[: len(results)]), results
             )
@@ -2323,7 +2333,7 @@ class DialogNowychSzkicow(QDialog):
                 return
             changed = []
             for row, (i, result) in enumerate(zip(rows, results, strict=False)):
-                if snapshot[row][1].produkt:
+                if result.wstrzymano or snapshot[row][1].produkt:
                     continue
                 selected = result.ustawienia
                 if row not in choices:
@@ -2339,9 +2349,13 @@ class DialogNowychSzkicow(QDialog):
                         result.produkt
                     )
                 changed.append(i)
+                if result.produkt is not None:
+                    self._wznowienie_kategorii[i] = (self.oferty[i], selected)
             if changed:
                 self._uniewaznij_wiersze(tuple(changed))
             for i, result in zip(rows, results, strict=False):
+                if result.wstrzymano:
+                    continue
                 chosen = self._ustawienia(i)
                 if chosen.produkt:
                     continue
@@ -2351,8 +2365,14 @@ class DialogNowychSzkicow(QDialog):
                     else "Wybierz kategorię ręcznie"
                 )
                 self._komorka(i, 2).setToolTip(result.nazwa or result.komunikat)
+            if not paused:
+                self._wznowienie_kategorii.clear()
             self.info.setText(
-                "Propozycje zastosowane. Przygotowanie dobiera kategorie osobno "
+                f"Zastosowano propozycje dla {len(changed)} pozycji. "
+                f"Pozostało {len(paused)}. {paused[0].komunikat} "
+                "Po odczekaniu kliknij dobór ponownie — kontynuujesz pozostałe pozycje."
+                if paused
+                else "Propozycje zastosowane. Przygotowanie dobiera kategorie osobno "
                 "dla każdej pozycji przy włączonym automacie. Nic nie wysłano."
             )
 

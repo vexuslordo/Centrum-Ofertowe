@@ -18,6 +18,7 @@ class DoborKategorii:
     nazwa: str
     komunikat: str
     produkt: ProduktSzkicu | None = None
+    wstrzymano: bool = False
 
 
 def dobierz_kategorie(
@@ -31,7 +32,7 @@ def dobierz_kategorie(
 ) -> tuple[DoborKategorii, ...]:
     result = []
     metadata: dict[str, ProduktSzkicu] = {}
-    for offer, settings in pozycje:
+    for index, (offer, settings) in enumerate(pozycje):
         if anulowano() or not aktualne():
             break
         serwis._sesja(sesja)
@@ -71,7 +72,13 @@ def dobierz_kategorie(
                 DoborKategorii(selected, category.nazwa, "Dobrano przez Allegro", metadata[ident])
             )
         except BladAllegro as exc:
-            if exc.kod in {"AUTORYZACJA", "UPRAWNIENIA", "WYGASLA", "LIMIT", "SIEC"}:
+            if exc.kod == "LIMIT":
+                result.extend(
+                    DoborKategorii(settings, "", str(exc), wstrzymano=True)
+                    for _, settings in pozycje[index:]
+                )
+                break
+            if exc.kod in {"AUTORYZACJA", "UPRAWNIENIA", "WYGASLA", "SIEC"}:
                 raise
             result.append(DoborKategorii(base, "", str(exc)))
     return tuple(result)
