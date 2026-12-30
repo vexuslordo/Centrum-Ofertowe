@@ -60,3 +60,5 @@ Roboczo dodano [trwałe wznawianie konfiguracji Allegro i kontrolę zdjęć](doc
 Roboczo: [mała partia szkiców Allegro z podglądem i osobną kontynuacją](docs/MALA_PARTIA_ALLEGRO.md).
 
 Roboczo: [parametry mieszanej paczki i uzupełnianie wyłącznie pustych pól](docs/PARAMETRY_MIESZANEJ_PACZKI.md).
+
+Roboczo: [ograniczone równoległe odczyty przygotowania paczki Allegro](docs/ROWNOLEGLE_ODCZYTY.md), z zachowaniem kolejności produktów i sekwencyjnego tworzenia szkiców.

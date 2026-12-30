@@ -2,7 +2,6 @@
 
 import csv
 import re
-from collections import Counter
 from collections.abc import Callable
 from dataclasses import fields, replace
 from pathlib import Path
@@ -71,7 +70,6 @@ from vexlab.gui.vat_allegro import VATAllegro
 from vexlab.gui.wybor_kategorii_allegro import WyborKategoriiAllegro
 from vexlab.przypadki_uzycia.aktualizacja_paczki_allegro import AktualizujPaczkeAllegro
 from vexlab.przypadki_uzycia.allegro import BladAllegro, SesjaAllegro
-from vexlab.przypadki_uzycia.automatyczny_dobor_szkicu import AutomatycznyDoborSzkicu
 from vexlab.przypadki_uzycia.duplikaty_allegro import (
     IstniejacaOferta,
     SprawdzDuplikatyAllegro,
@@ -103,6 +101,7 @@ from vexlab.przypadki_uzycia.ponowienie_szkicu_allegro import (
     WynikPonowienia,
 )
 from vexlab.przypadki_uzycia.prestashop import KonfiguracjaPresta, PolaczPresta
+from vexlab.przypadki_uzycia.przygotowanie_paczki_allegro import przygotuj_paczke
 from vexlab.przypadki_uzycia.raport_rabatow import EksportujRaportRabatow
 from vexlab.przypadki_uzycia.raport_wysylki import EksportujWynikiSzkicow, KontekstRaportu
 from vexlab.przypadki_uzycia.seria_szkicow_allegro import (
@@ -1915,43 +1914,28 @@ class DialogNowychSzkicow(QDialog):
         self.duplikaty.clear()
         self.plany = ()
         ustawienia = tuple(self._ustawienia(i) for i in range(len(self.oferty)))
-        duplikaty = Counter(o.sku.strip().casefold() for o in self.oferty)
         kontrolowane = frozenset(i for i in range(len(self.oferty)) if self._edytowalny(i))
 
         def postep_zdjec(n: int, total: int, sku: str) -> None:
             self.postep_etapu.emit("Kontrola zdjęć", n, total)
             self.postep.emit(n, sku)
 
+        def postep_odczytow(done: int, total: int, i: int) -> None:
+            self.postep_etapu.emit("Sprawdzanie ofert", done, total)
+            self.postep.emit(i + 1, self.oferty[i].sku)
+
         def zadanie() -> tuple[PlanNowegoSzkicu, ...]:
-            wynik = []
-            for i, (o, u) in enumerate(zip(self.oferty, ustawienia, strict=True)):
-                if self.stop.is_set():
-                    break
-                self.postep_etapu.emit("Sprawdzanie ofert", i, len(self.oferty))
-                self.postep.emit(i + 1, o.sku)
-                if (
-                    i < len(stare_plany)
-                    and i < len(poprzednie)
-                    and not mozna_poprawic_przed_utworzeniem(poprzednie[i])
-                ):
-                    wynik.append(stare_plany[i])
-                    continue
-                p = (
-                    AutomatycznyDoborSzkicu(self.serwis).przygotuj(self.sesja, o, u)
-                    if u.automatyczny
-                    else AutomatycznyDoborSzkicu(self.serwis).przygotuj_reczny(self.sesja, o, u)
-                )
-                if duplikaty[o.sku.strip().casefold()] > 1:
-                    p = replace(
-                        p,
-                        bledy=(
-                            *p.bledy,
-                            "Powtórzone SKU w paczce. Rozdziel pozycje przed wysyłką.",
-                        ),
-                    )
-                wynik.append(p)
-            self.postep_etapu.emit("Sprawdzanie ofert", len(wynik), len(self.oferty))
-            plans = tuple(wynik)
+            self.postep_etapu.emit("Sprawdzanie ofert", 0, len(self.oferty))
+            plans = przygotuj_paczke(
+                self.serwis,
+                self.sesja,
+                self.oferty,
+                ustawienia,
+                poprzednie,
+                stare_plany,
+                self.stop.is_set,
+                postep_odczytow,
+            )
             if self.obrazy.serwis is not None:
                 plans = KontrolaZdjecPaczki(self.obrazy.serwis).sprawdz(
                     plans,

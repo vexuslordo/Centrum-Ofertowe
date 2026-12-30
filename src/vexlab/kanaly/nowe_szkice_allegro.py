@@ -3,7 +3,10 @@
 import json
 import re
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from hashlib import sha256
+from threading import RLock, local
 from typing import Any, cast
 from urllib.parse import urlencode, urlsplit
 from uuid import UUID
@@ -15,6 +18,7 @@ from vexlab.kanaly.vat_allegro import mapuj_vat
 from vexlab.kanaly.zapis_szkicu_allegro import ZapisSzkicuAPI
 from vexlab.przypadki_uzycia.allegro import (
     BladAllegro,
+    OdpowiedzAllegro,
     SesjaAllegro,
     SrodowiskoAllegro,
     TransportAllegro,
@@ -27,6 +31,7 @@ from vexlab.przypadki_uzycia.nowe_szkice_allegro import (
     ProduktSzkicu,
     adres_zdjecia,
 )
+from vexlab.przypadki_uzycia.odczyty_paczki import KontrolaOdczytow
 from vexlab.przypadki_uzycia.przelicznik_cen_allegro import (
     PrzelicznikCen,
     RegulaKursowa,
@@ -43,12 +48,30 @@ from vexlab.przypadki_uzycia.vat_allegro import (
 from vexlab.przypadki_uzycia.zdjecia_ofert import PlikiZdjecOfert, lokalne_zdjecie
 
 
+class _TransportOdczytow:
+    def __init__(self, transport: TransportAllegro, kontekst: local) -> None:
+        self.transport, self.kontekst = transport, kontekst
+
+    def wyslij(
+        self, metoda: str, url: str, naglowki: dict[str, str], dane: bytes | None
+    ) -> OdpowiedzAllegro:
+        kontrola = cast(KontrolaOdczytow | None, getattr(self.kontekst, "kontrola", None))
+        if kontrola is not None:
+            if metoda != "GET":
+                raise BladAllegro("ODCZYT", "Kontekst odczytów paczki nie pozwala zapisywać ofert.")
+            kontrola.sprawdz()
+        return self.transport.wyslij(metoda, url, naglowki, dane)
+
+
 class NoweSzkiceAPI(ZapisSzkicuAPI):
     def __init__(
         self, transport: TransportAllegro, pliki_zdjec: PlikiZdjecOfert | None = None
     ) -> None:
-        super().__init__(transport)
+        self._odczyt_lokalny = local()
+        super().__init__(_TransportOdczytow(transport, self._odczyt_lokalny))
         self.pliki_zdjec = pliki_zdjec
+        self._blokady_cache = tuple(RLock() for _ in range(16))
+        self._pamiec_lock = RLock()
         self._reguly: tuple[tuple[str, str, str], float, tuple[RegulaKursowa, ...]] | None = None
         self._vat: dict[tuple[str, str, str, str], tuple[float, VATKategorii]] = {}
         self._slowniki: tuple[tuple[str, str, str], float, SlownikiSprzedazy] | None = None
@@ -56,6 +79,26 @@ class NoweSzkiceAPI(ZapisSzkicuAPI):
         self._propozycje_kategorii: dict[
             tuple[str, str, str, str], tuple[float, tuple[KategoriaSzkicu, ...]]
         ] = {}
+
+    @contextmanager
+    def kontekst_odczytow(self, kontrola: KontrolaOdczytow) -> Iterator[None]:
+        previous = getattr(self._odczyt_lokalny, "kontrola", None)
+        self._odczyt_lokalny.kontrola = kontrola
+        try:
+            yield
+        finally:
+            self._odczyt_lokalny.kontrola = previous
+
+    def _get(self, srodowisko: SrodowiskoAllegro, token: str, sciezka: str) -> dict[str, Any]:
+        kontrola = cast(KontrolaOdczytow | None, getattr(self._odczyt_lokalny, "kontrola", None))
+        if kontrola is not None:
+            kontrola.sprawdz()
+        try:
+            return super()._get(srodowisko, token, sciezka)
+        except BladAllegro as exc:
+            if kontrola is not None:
+                kontrola.blad(exc)
+            raise
 
     def operacja_w_toku(self, s: SesjaAllegro, ident: str, operacja: str) -> bool:
         if not re.fullmatch(r"[A-Za-z0-9-]{1,100}", operacja):
@@ -252,18 +295,22 @@ class NoweSzkiceAPI(ZapisSzkicuAPI):
         if not re.fullmatch(r"[0-9]{1,100}", kategoria):
             raise BladAllegro("VAT", "Najpierw wybierz końcową kategorię Allegro.")
         key = (s.srodowisko.value, s.konto.id, sha256(s.token.encode()).hexdigest(), kategoria)
-        cached = self._vat.get(key)
-        if not odswiez and cached and time.monotonic() - cached[0] < 30:
-            return cached[1]
-        self._vat.pop(key, None)
-        d = self._get(
-            s.srodowisko, s.token, "/sale/tax-settings?" + urlencode({"category.id": kategoria})
-        )
-        result = mapuj_vat(d, kategoria)
-        if len(self._vat) >= 32:
-            self._vat.pop(next(iter(self._vat)))
-        self._vat[key] = (time.monotonic(), result)
-        return result
+        with self._blokady_cache[hash(key) % len(self._blokady_cache)]:
+            with self._pamiec_lock:
+                cached = self._vat.get(key)
+            if not odswiez and cached and time.monotonic() - cached[0] < 30:
+                return cached[1]
+            with self._pamiec_lock:
+                self._vat.pop(key, None)
+            d = self._get(
+                s.srodowisko, s.token, "/sale/tax-settings?" + urlencode({"category.id": kategoria})
+            )
+            result = mapuj_vat(d, kategoria)
+            with self._pamiec_lock:
+                if len(self._vat) >= 32:
+                    self._vat.pop(next(iter(self._vat)))
+                self._vat[key] = (time.monotonic(), result)
+            return result
 
     def vat_oferty(self, s: SesjaAllegro, ident: str, kategoria: str) -> UstawieniaVAT:
         d = self.odczytaj_szkic(s, ident)
@@ -317,67 +364,78 @@ class NoweSzkiceAPI(ZapisSzkicuAPI):
         if not fraza.strip() or len(fraza) > 1024:
             raise BladAllegro("KATEGORIA", "Podaj nazwę produktu lub kategorii.")
         key = (s.srodowisko.value, s.konto.id, sha256(s.token.encode()).hexdigest(), fraza)
-        cached = self._propozycje_kategorii.get(key)
-        if cached and time.monotonic() - cached[0] < 60:
-            return cached[1]
-        d = self._get(
-            s.srodowisko, s.token, "/sale/matching-categories?" + urlencode({"name": fraza})
-        )
-        try:
-            rows = d["matchingCategories"]
-            if not isinstance(rows, list) or len(rows) > 1000:
-                raise ValueError("categories")
-            wynik = []
-            for r in rows:
-                ident = tekst(r, "id")
-                if not re.fullmatch(r"[0-9]{1,100}", ident):
-                    raise ValueError("category")
-                names = [tekst(r, "name")]
-                parent = r.get("parent")
-                for _ in range(20):
-                    if parent is None:
-                        break
-                    names.insert(0, tekst(parent, "name"))
-                    parent = parent.get("parent")
-                wynik.append(KategoriaSzkicu(ident, " / ".join(names)))
-            result = tuple(wynik)
-            if len(self._propozycje_kategorii) >= 256:
-                self._propozycje_kategorii.pop(next(iter(self._propozycje_kategorii)))
-            self._propozycje_kategorii[key] = (time.monotonic(), result)
-            return result
-        except (KeyError, ValueError, TypeError, AttributeError):
-            raise BladAllegro("ODPOWIEDZ", "Niepoprawna lista kategorii Allegro.") from None
+        with self._blokady_cache[hash(key) % len(self._blokady_cache)]:
+            with self._pamiec_lock:
+                cached = self._propozycje_kategorii.get(key)
+            if cached and time.monotonic() - cached[0] < 60:
+                return cached[1]
+            d = self._get(
+                s.srodowisko, s.token, "/sale/matching-categories?" + urlencode({"name": fraza})
+            )
+            try:
+                rows = d["matchingCategories"]
+                if not isinstance(rows, list) or len(rows) > 1000:
+                    raise ValueError("categories")
+                wynik = []
+                for r in rows:
+                    ident = tekst(r, "id")
+                    if not re.fullmatch(r"[0-9]{1,100}", ident):
+                        raise ValueError("category")
+                    names = [tekst(r, "name")]
+                    parent = r.get("parent")
+                    for _ in range(20):
+                        if parent is None:
+                            break
+                        names.insert(0, tekst(parent, "name"))
+                        parent = parent.get("parent")
+                    wynik.append(KategoriaSzkicu(ident, " / ".join(names)))
+                result = tuple(wynik)
+                with self._pamiec_lock:
+                    if len(self._propozycje_kategorii) >= 256:
+                        self._propozycje_kategorii.pop(next(iter(self._propozycje_kategorii)))
+                    self._propozycje_kategorii[key] = (time.monotonic(), result)
+                return result
+            except (KeyError, ValueError, TypeError, AttributeError):
+                raise BladAllegro("ODPOWIEDZ", "Niepoprawna lista kategorii Allegro.") from None
 
     def nowy_produkt(self, s: SesjaAllegro, kategoria: str, odswiez: bool = False) -> ProduktSzkicu:
         if not re.fullmatch(r"[0-9]{1,100}", kategoria):
             raise BladAllegro("KATEGORIA", "Wybierz kategorię nowego produktu Allegro.")
         key = (s.srodowisko.value, s.konto.id, sha256(s.token.encode()).hexdigest(), kategoria)
-        cached = self._kategorie.get(key)
-        if not odswiez and cached and time.monotonic() - cached[0] < 120:
-            return cached[1]
-        if odswiez:
-            self._kategorie.pop(key, None)
-        d = self._get(s.srodowisko, s.token, "/sale/categories/" + kategoria)
-        try:
-            if tekst(d, "id") != kategoria or d.get("leaf") is not True:
-                raise BladAllegro("KATEGORIA", "Wybierz końcową kategorię produktu.")
-            options = d.get("options") or {}
-            if not isinstance(options, dict):
-                raise ValueError("options")
-            if options.get("productCreationEnabled") is False:
-                raise BladAllegro(
-                    "KATEGORIA", "Allegro nie pozwala tworzyć produktów w tej kategorii."
+        with self._blokady_cache[hash(key) % len(self._blokady_cache)]:
+            with self._pamiec_lock:
+                cached = self._kategorie.get(key)
+            if not odswiez and cached and time.monotonic() - cached[0] < 120:
+                return cached[1]
+            if odswiez:
+                with self._pamiec_lock:
+                    self._kategorie.pop(key, None)
+            d = self._get(s.srodowisko, s.token, "/sale/categories/" + kategoria)
+            try:
+                if tekst(d, "id") != kategoria or d.get("leaf") is not True:
+                    raise BladAllegro("KATEGORIA", "Wybierz końcową kategorię produktu.")
+                options = d.get("options") or {}
+                if not isinstance(options, dict):
+                    raise ValueError("options")
+                if options.get("productCreationEnabled") is False:
+                    raise BladAllegro(
+                        "KATEGORIA", "Allegro nie pozwala tworzyć produktów w tej kategorii."
+                    )
+                meta = self._get(
+                    s.srodowisko, s.token, "/sale/categories/" + kategoria + "/parameters"
                 )
-            meta = self._get(s.srodowisko, s.token, "/sale/categories/" + kategoria + "/parameters")
-            result = ProduktSzkicu("", tekst(d, "name"), kategoria, self._parametry_kategorii(meta))
-            if len(self._kategorie) >= 128:
-                self._kategorie.pop(next(iter(self._kategorie)))
-            self._kategorie[key] = (time.monotonic(), result)
-            return result
-        except (KeyError, ValueError, TypeError, AttributeError):
-            raise BladAllegro(
-                "ODPOWIEDZ", "Niepoprawne wymagania nowego produktu Allegro."
-            ) from None
+                result = ProduktSzkicu(
+                    "", tekst(d, "name"), kategoria, self._parametry_kategorii(meta)
+                )
+                with self._pamiec_lock:
+                    if len(self._kategorie) >= 128:
+                        self._kategorie.pop(next(iter(self._kategorie)))
+                    self._kategorie[key] = (time.monotonic(), result)
+                return result
+            except (KeyError, ValueError, TypeError, AttributeError):
+                raise BladAllegro(
+                    "ODPOWIEDZ", "Niepoprawne wymagania nowego produktu Allegro."
+                ) from None
 
     def potwierdz_nowy(
         self,
