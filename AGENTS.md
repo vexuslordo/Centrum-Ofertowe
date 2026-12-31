@@ -1011,3 +1011,5 @@ Po zgłoszeniu pustych list GPSR z odrzuceniem autoryzacji: nie zamieniać HTTP4
 0.103.18: polecenie „paczka” zatwierdza jedno wydanie poprawki autoryzacji list GPSR/dostawy/warunków. Zawiera całość 0.103.17; docs/POPRAWKA_0_103_18.md. Bez automatycznych wydań po dalszych edycjach.
 
 Właściciel zlecił ustawienia domyślne ilości, VAT i przeliczników w Ustawieniach. Trwały port + atomowy JSON osobno per konto/środowisko, bez tokenów; nowe paczki dziedziczą początkowe wartości. Waluta paczki, ręczne zmiany i przywrócenie roboczego punktu mają pierwszeństwo. Zachować walidację kategorii VAT i reguł kursowych, potwierdzenia oraz rejestr zapisów. ADR-137 i docs/DOMYSLNE_OFERT.md. Bez migracji, zależności i nowej paczki do osobnego polecenia.
+
+0.103.19: polecenie „paczka” zatwierdza jedno wydanie domyślnych ustawień nowych ofert, obejmujące całość 0.103.18. docs/POPRAWKA_0_103_19.md. Bez automatycznych wydań po dalszych edycjach.

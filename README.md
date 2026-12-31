@@ -4,10 +4,10 @@ Aplikacja desktopowa dla Windows: produkty i cenniki, przygotowanie ofert Allegr
 
 ## Pobierz program
 
-**Aktualna paczka: [VexLab 0.103.18](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.18)** — odnowienie autoryzacji przed pobraniem list GPSR, dostaw i warunków.
+**Aktualna paczka: [VexLab 0.103.19](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.19)** — zapisywane domyślne ilość, VAT i przelicznik nowych ofert.
 
-- [Pobierz VexLab-0.103.18.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.18/pobieranie/VexLab-0.103.18.zip)
-- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.18/pobieranie/VexLab-0.103.18.zip.sha256)
+- [Pobierz VexLab-0.103.19.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.19/pobieranie/VexLab-0.103.19.zip)
+- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.19/pobieranie/VexLab-0.103.19.zip.sha256)
 - [Wszystkie wydania](https://github.com/vexuslordo/Centrum-Ofertowe/releases)
 
 Wybierz powyższy nazwany plik ZIP. Automatyczne archiwa „Source code” nie zastępują paczki programu. Rozpakuj ZIP do osobnego folderu i uruchom **Uruchom VexLab.cmd**. To paczka źródeł z uruchamiaczem, nie instalator Windows. Nie usuwaj katalogu danych użytkownika podczas aktualizacji.
@@ -71,6 +71,8 @@ Wykryta istniejąca oferta może zostać zaktualizowana po pytaniu i zatwierdzen
 
 [Poprawka 0.103.18 — autoryzacja list GPSR](docs/POPRAWKA_0_103_18.md).
 
-## Roboczo: domyślne nowych ofert
+## Domyślne nowych ofert
 
-Ustawienia → Domyślne ofert zapisują ilość, opcjonalną walutę, VAT według krajów i przelicznik cen Allegro z rynkami, osobno dla każdego konta i środowiska. Nowe paczki przejmują wartości; otwarte paczki i ręczne zmiany pozostają zachowane. [Instrukcja](docs/DOMYSLNE_OFERT.md). Jeszcze poza paczką 0.103.18.
+Ustawienia → Domyślne ofert zapisują ilość, opcjonalną walutę, VAT według krajów i przelicznik cen Allegro z rynkami, osobno dla każdego konta i środowiska. Nowe paczki przejmują wartości; otwarte paczki i ręczne zmiany pozostają zachowane. [Instrukcja](docs/DOMYSLNE_OFERT.md). Dostępne od paczki 0.103.19.
+
+[Zakres wydania 0.103.19](docs/POPRAWKA_0_103_19.md).

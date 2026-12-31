@@ -64,6 +64,9 @@ def main() -> int:
         if archive.testzip() is not None:
             raise RuntimeError("Niepoprawna suma pliku w ZIP")
         for wymagany in (
+            "docs/POPRAWKA_0_103_19.md",
+            "docs/adr/ADR-137-domyslne-ofert.md",
+            "src/vexlab/przypadki_uzycia/domyslne_ofert.py",
             "docs/DOMYSLNE_OFERT.md",
             "src/vexlab/adaptery/domyslne_ofert_json.py",
             "src/vexlab/gui/domyslne_ofert.py",
