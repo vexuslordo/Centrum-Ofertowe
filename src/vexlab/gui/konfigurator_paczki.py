@@ -242,13 +242,14 @@ class KonfiguratorPaczki(QWidget):
             "Dobór produktu",
             "Wybór z katalogu dotyczy jednej pozycji; nowa kategoria może objąć wybrany zakres.",
         )
-        self.automatycznie = QCheckBox(
-            "Dobierz kategorię Allegro osobno dla każdego produktu paczki"
+        self.automatycznie = QCheckBox("Dopasuj istniejący produkt po EAN")
+        self.automatycznie.setToolTip(
+            "Dopasowanie produktu z katalogu po EAN. "
+            "Kategorie nowych produktów wybierasz ręcznie."
         )
         self.automatycznie.toggled.connect(lambda: self._zmien_pole("automatycznie"))
         products.addWidget(self.automatycznie)
         self._akcja(products, "produkt", "Wybierz produkt z katalogu dla jednej pozycji…")
-        self._akcja(products, "kategorie_auto", "Dobierz kategorie przez Allegro…")
         self._akcja(products, "nowy", "Wybierz kategorię nowego produktu…")
         self._akcja(products, "aktualizuj", "Aktualizuj istniejące oferty z paczki…")
         parameters = self._karta(
@@ -391,7 +392,6 @@ class KonfiguratorPaczki(QWidget):
             "produkt": d.wybierz_produkt,
             "aktualizuj": d.aktualizuj_z_paczki,
             "nowy": d.nowy_produkt,
-            "kategorie_auto": d.dobierz_kategorie_paczki,
             "parametry": lambda: d.uzupelnij(True),
             "parametr_jeden": d.uzupelnij,
             "gpsr": d.ustaw_sprzedaz,

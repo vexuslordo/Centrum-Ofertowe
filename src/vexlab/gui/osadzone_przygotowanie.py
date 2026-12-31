@@ -142,7 +142,7 @@ class OsadzonePrzygotowanie:
                 self._przenies(d.nowy_przycisk, allegro)
         allegro.setSpacing(6)
         self._przenies(d.automatyczny_dobor, allegro)
-        d.automatyczny_dobor.setText("Automatyczny dobór")
+        d.automatyczny_dobor.setText("Produkt po EAN")
         self._przenies(d.kompletny, allegro)
         d.kompletny.setText("Dane do publikacji")
         masowa = sekcja_panelu("03", "Masowa edycja", outer)
@@ -155,7 +155,7 @@ class OsadzonePrzygotowanie:
                 "Masowa zmiana kategorii",
                 "oferta",
                 None,
-                "Masowa zmiana kategorii nie jest wdrożona. Dobierz produkt w Kategorie Allegro.",
+                "Kategorie wybierasz ręcznie przez „Nowy produkt w Allegro…”.",
             ),
             ("Masowe parametry", "ustawienia", d.parametry_masowe, ""),
             (

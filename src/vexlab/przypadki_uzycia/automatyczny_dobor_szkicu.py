@@ -1,4 +1,4 @@
-"""Dobór ścieżki per SKU; tylko jednoznaczne GET, bez zgadywania parametrów."""
+"""Dopasowanie katalogowe po EAN; kategorie nowych produktów wyłącznie ręczne."""
 
 from dataclasses import replace
 
@@ -34,51 +34,51 @@ class AutomatycznyDoborSzkicu:
         return self.serwis.api.produkt_szkicu(s, next(iter(candidates))) if candidates else None
 
     @staticmethod
-    def _ustawienia(u: UstawieniaSzkicu, product: ProduktSzkicu, nowy: bool) -> UstawieniaSzkicu:
-        params = {p.id: p for p in product.parametry if nowy or not p.produktowy}
+    def _ustawienia(u: UstawieniaSzkicu, product: ProduktSzkicu) -> UstawieniaSzkicu:
+        params = {p.id: p for p in product.parametry if not p.produktowy}
         values = tuple(
             (ident, value)
             for ident, value in u.wartosci
             if ident in params
             and (params[ident].typ != "dictionary" or value.strip() in dict(params[ident].slownik))
         )
-        sources = (
-            tuple((ident, source) for ident, source in u.zrodla if ident in params) if nowy else ()
-        )
         return replace(
             u,
-            produkt="" if nowy else product.id,
-            nowy=nowy,
-            kategoria=product.kategoria if nowy else "",
+            produkt=product.id,
+            nowy=False,
+            kategoria="",
             wartosci=values,
-            zrodla=sources,
+            zrodla=(),
             automatyczny=True,
         )
 
     def przygotuj(self, s: SesjaAllegro, o: OfertaPodglad, u: UstawieniaSzkicu) -> PlanNowegoSzkicu:
+        self.serwis._sesja(s)
         if u.produkt and not u.nowy:
             return self.serwis.przygotuj(s, o, u)
         if self.serwis.rejestr.odczytaj(self.serwis.klucz(s, o.sku)) is not None:
             return self.serwis.przygotuj(s, o, replace(u, automatyczny=False))
         try:
             product = None if u.pomin_ean else self._istniejacy(s, o)
-            nowy = product is None
             if product is None:
-                categories = {c.id: c for c in self.serwis.api.kategorie(s, o.tytul)}
-                if len(categories) != 1:
-                    raise BladAllegro(
-                        "DOBOR",
-                        "Brak jednoznacznej kategorii Allegro. Wybierz kategorię ręcznie; "
-                        "pozostałe pozycje mogą zostać przygotowane.",
-                    )
-                product = self.serwis.api.nowy_produkt(s, next(iter(categories)))
-            return self.serwis.przygotuj(s, o, self._ustawienia(u, product, nowy))
+                if u.nowy and u.kategoria:
+                    return self.serwis.przygotuj(s, o, u)
+                return PlanNowegoSzkicu(
+                    o,
+                    u,
+                    s.konto.id,
+                    s.srodowisko.value,
+                    self.serwis.czas.teraz(),
+                    None,
+                    ("Nie dopasowano produktu katalogowego po EAN. Wybierz kategorię ręcznie.",),
+                )
+            return self.serwis.przygotuj(s, o, self._ustawienia(u, product))
         except BladAllegro as exc:
             if exc.kod in {"AUTORYZACJA", "UPRAWNIENIA", "WYGASLA", "LIMIT", "SIEC"}:
                 raise
             return PlanNowegoSzkicu(
                 o,
-                replace(u, automatyczny=True, nowy=True, kategoria="", wartosci=(), zrodla=()),
+                u,
                 s.konto.id,
                 s.srodowisko.value,
                 self.serwis.czas.teraz(),
@@ -99,7 +99,7 @@ class AutomatycznyDoborSzkicu:
         try:
             product = self._istniejacy(s, o)
             if product is not None:
-                return self.serwis.przygotuj(s, o, self._ustawienia(u, product, False))
+                return self.serwis.przygotuj(s, o, self._ustawienia(u, product))
         except BladAllegro as exc:
             if exc.kod in {"AUTORYZACJA", "UPRAWNIENIA", "WYGASLA", "LIMIT", "SIEC"}:
                 raise
@@ -117,7 +117,7 @@ class AutomatycznyDoborSzkicu:
         product = self._istniejacy(s, p.oferta)
         if product is None:
             return p
-        plan = self.serwis.przygotuj(s, p.oferta, self._ustawienia(p.ustawienia, product, False))
+        plan = self.serwis.przygotuj(s, p.oferta, self._ustawienia(p.ustawienia, product))
         if plan.bledy:
             raise BladAllegro(
                 "DOBOR",

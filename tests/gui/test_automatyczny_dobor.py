@@ -74,7 +74,7 @@ def test_domyslny_tryb_nie_wykonuje_get_przy_otwarciu(qtbot, nowe_produkty_fixtu
     assert dialog.automatyczny_dobor.isChecked() and not jobs and "POST" not in api.calls
 
 
-def test_mieszana_paczka_przygotowuje_reszte_przy_niejednoznacznej_kategorii(
+def test_mieszana_paczka_przygotowuje_reszte_przy_braku_recznej_kategorii(
     qtbot, nowe_produkty_fixture
 ):
     from dataclasses import replace
@@ -95,6 +95,8 @@ def test_mieszana_paczka_przygotowuje_reszte_przy_niejednoznacznej_kategorii(
     )
     w, jobs = panel(qtbot, nowe_produkty_fixture, offers)
     w.automatyczny_dobor.setChecked(True)
+    w.ustawienia[1] = replace(w.ustawienia[1], nowy=True, kategoria="456")
+    w.ustawienia[2] = replace(w.ustawienia[2], nowy=True, kategoria="")
     w.przygotuj()
     wykonaj(jobs)
     assert [r.stan for r in w.wyniki] == [
@@ -103,7 +105,7 @@ def test_mieszana_paczka_przygotowuje_reszte_przy_niejednoznacznej_kategorii(
         "Do poprawy",
     ]
     assert not w.plany[0].ustawienia.nowy and w.plany[1].ustawienia.kategoria == "456"
-    assert "jednoznacznej kategorii" in w.wyniki[2].komunikat
+    assert "kategorię ręcznie" in w.wyniki[2].komunikat
     assert "POST" not in api.calls
 
 

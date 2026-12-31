@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 KROKI = (
     ("Paczka i produkty", "Sprawdź zakres, walutę i ustawienia lokalne."),
-    ("Produkty Allegro", "Dobierz produkt z katalogu lub kategorię nowego produktu."),
+    ("Produkty Allegro", "Dopasuj produkt po EAN lub ręcznie wybierz kategorię nowego produktu."),
     ("Parametry", "Uzupełnij wymagane pola, EAN i źródła wartości."),
     ("GPSR", "Wybierz producenta, osobę odpowiedzialną i bezpieczeństwo."),
     ("Dostawa i warunki", "Ustaw dostawę, czas wysyłki i warunki sprzedaży."),
@@ -46,7 +46,10 @@ def postep(d: "DialogNowychSzkicow", rows: tuple[int, ...]) -> tuple[tuple[str, 
             f"{n} produktów • {d.waluta.currentData() or 'wybierz walutę'}",
             bool(d.waluta.currentData()),
         ),
-        (f"Wybrano {product}/{n} • pozostałe: dobór przy sprawdzeniu", product == n),
+        (
+            f"Wybrano {product}/{n} • pozostałe: dopasuj katalog lub wybierz kategorię ręcznie",
+            product == n,
+        ),
         (
             "Sprawdzone w planie"
             if checked

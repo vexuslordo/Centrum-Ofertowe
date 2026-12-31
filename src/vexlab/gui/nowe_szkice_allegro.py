@@ -58,7 +58,6 @@ from vexlab.gui.potwierdzenie_szkicow import potwierdz_szkice
 from vexlab.gui.prezentacja_wysylki import STANY_DO_SPRAWDZENIA, licz_wyniki, opis_etapu
 from vexlab.gui.proba_wysylki import wybierz_probe
 from vexlab.gui.producenci import Uruchom
-from vexlab.gui.propozycje_kategorii_paczki import sprawdz_propozycje
 from vexlab.gui.przelicznik_cen_allegro import WyborPrzelicznika
 from vexlab.gui.stan_konfiguratora_paczki import PunktRoboczy
 from vexlab.gui.sterowanie_rabatami import RabatyPrzygotowania
@@ -81,7 +80,6 @@ from vexlab.przypadki_uzycia.duplikaty_allegro import (
 from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro
 from vexlab.przypadki_uzycia.edycja_paczki_allegro import uzupelnij_puste_parametry, zmien_parametry
 from vexlab.przypadki_uzycia.katalog_uzytkownika import KatalogUzytkownika
-from vexlab.przypadki_uzycia.kategorie_paczki_allegro import DoborKategorii, dobierz_kategorie
 from vexlab.przypadki_uzycia.kontrola_zdjec_paczki import KontrolaZdjecPaczki
 from vexlab.przypadki_uzycia.nowe_szkice_allegro import (
     USTAWIENIA_DO_SPRAWDZENIA,
@@ -227,7 +225,6 @@ class DialogNowychSzkicow(QDialog):
         self.szablony_ofert = szablony_ofert
         self.kontrola_duplikatow = duplikaty
         self.duplikaty: dict[int, tuple[IstniejacaOferta, ...]] = {}
-        self._wznowienie_kategorii: dict[int, tuple[OfertaPodglad, UstawieniaSzkicu]] = {}
         self._zapytane_duplikaty: set[tuple[int, tuple[str, ...]]] = set()
         self.stop = Event()
         self.obrazy = ObrazyOferty(self, zdjecia, uruchom, miniatury=True)
@@ -254,16 +251,11 @@ class DialogNowychSzkicow(QDialog):
         self.opis_konta = konto
         konto.setObjectName("opis")
         layout.addWidget(konto)
-        self.automatyczny_dobor = QCheckBox(
-            "Kategorie Allegro automatycznie dla każdego produktu paczki"
-        )
+        self.automatyczny_dobor = QCheckBox("Dopasuj produkt po EAN")
         self.automatyczny_dobor.setChecked(True)
         self.automatyczny_dobor.setToolTip(
-            "Przy końcowym przygotowaniu: jeden produkt po EAN albo nowy produkt w jednej "
-            "sugerowanej kategorii. Przy włączonym automacie wcześniejsza wspólna kategoria "
-            "nie jest narzucana pozostałym produktom. Wyłącz automat, aby użyć ręcznych kategorii. "
-            "Ręcznie wybrany produkt katalogowy ma pierwszeństwo. Niejednoznaczne pozycje "
-            "trafią do poprawy; pozostałe mogą być wysłane. Bez automatycznej publikacji."
+            "Wyszukaj istniejący produkt w katalogu Allegro po poprawnym EAN. "
+            "Kategorie nowych produktów wybierasz ręcznie. Program nie wyszukuje ich masowo."
         )
         self.kompletny = QCheckBox("Przygotuj komplet danych do publikacji")
         self.kompletny.setChecked(True)
@@ -450,10 +442,6 @@ class DialogNowychSzkicow(QDialog):
             "Aktualizuj istniejące oferty z paczki…"
         )
         self.aktualizacja_paczki_akcja.triggered.connect(self.aktualizuj_z_paczki)
-        self.kategorie_paczki_akcja = self.menu_dzialan.addAction(
-            "Dobierz kategorie przez Allegro…"
-        )
-        self.kategorie_paczki_akcja.triggered.connect(self.dobierz_kategorie_paczki)
         if self.wznowienie is not None:
             self.menu_dzialan.addAction(
                 "Zapisz konfigurację paczki na dysku",
@@ -623,9 +611,7 @@ class DialogNowychSzkicow(QDialog):
         )
         self.wynik_pozycji.connect(self._wynik_na_zywo)
         self.rozpoczeto_pozycje.connect(self._rozpoczeto_na_zywo)
-        self.menu_dzialan.addAction(
-            "Przywróć automatyczny dobór zaznaczonych", self._przywroc_dobor
-        )
+        self.menu_dzialan.addAction("Włącz dopasowanie po EAN zaznaczonych", self._przywroc_dobor)
         self.tabela.itemSelectionChanged.connect(self._szczegoly_wyniku)
         self.tabela.currentCellChanged.connect(lambda *_: self._szczegoly_wyniku())
         self._przyciski()
@@ -835,7 +821,6 @@ class DialogNowychSzkicow(QDialog):
             self._otworz_aktualizacje(pending)
 
     def _menu_dzialan(self) -> None:
-        self.kategorie_paczki_akcja.setEnabled(not self.trwa and not self.nieaktualny)
         self.aktualizacja_paczki_akcja.setEnabled(
             self.aktualizacja_paczki is not None and not self.trwa and not self.nieaktualny
         )
@@ -1783,7 +1768,7 @@ class DialogNowychSzkicow(QDialog):
         if plan.produkt:
             self._komorka(row, 2).setToolTip(
                 f"{plan.produkt.nazwa}\n{plan.produkt.id}\nKategoria: {plan.produkt.kategoria}\n"
-                "Dobór automatyczny podczas wysyłki"
+                "Dopasowanie produktu katalogowego po EAN"
             )
         self._komorka(row, 2).setText(
             ("Nowy produkt · " if plan.ustawienia.nowy else "")
@@ -2127,7 +2112,11 @@ class DialogNowychSzkicow(QDialog):
             )
             self._komorka(i, 2).setToolTip(
                 f"{p.produkt.nazwa}\n{p.produkt.id}\nKategoria: {p.produkt.kategoria}"
-                + ("\nDobór automatyczny" if p.ustawienia.automatyczny else "\nWybór ręczny")
+                + (
+                    "\nDopasowanie katalogowe po EAN"
+                    if p.ustawienia.automatyczny
+                    else "\nWybór ręczny"
+                )
                 if p.produkt
                 else ""
             )
@@ -2451,96 +2440,9 @@ class DialogNowychSzkicow(QDialog):
             )
 
     def dobierz_kategorie_paczki(self) -> None:
-        if self.trwa or self.nieaktualny:
-            return
-        rows = self.wybrane() or tuple(
-            i for i in range(len(self.oferty)) if not self.tabela.isRowHidden(i)
-        )
-        rows = tuple(
-            i
-            for i in rows
-            if self._wznowienie_kategorii.get(i) != (self.oferty[i], self._ustawienia(i))
-        )
-        if not rows or not self._sprawdz_edycje(rows):
-            return
-        snapshot = tuple((self.oferty[i], self._ustawienia(i)) for i in rows)
-
-        def done(value: object) -> None:
-            if (
-                self.nieaktualny
-                or self.stop.is_set()
-                or snapshot != tuple((self.oferty[i], self._ustawienia(i)) for i in rows)
-            ):
-                return
-            results = cast(tuple[DoborKategorii, ...], value)
-            paused = tuple(r for r in results if r.wstrzymano)
-            if all(r.wstrzymano for r in results) and paused:
-                self.info.setText(paused[0].komunikat + " Kliknij dobór ponownie po odczekaniu.")
-                return
-            choices = sprawdz_propozycje(
-                self, tuple(self.oferty[i] for i in rows[: len(results)]), results
-            )
-            if choices is None or self.nieaktualny or self.stop.is_set():
-                self.info.setText("Anulowano propozycje. Kategorie pozostały bez zmian.")
-                return
-            if snapshot != tuple((self.oferty[i], self._ustawienia(i)) for i in rows):
-                return
-            changed = []
-            for row, (i, result) in enumerate(zip(rows, results, strict=False)):
-                if result.wstrzymano or snapshot[row][1].produkt:
-                    continue
-                selected = result.ustawienia
-                if row not in choices:
-                    selected = replace(selected, nowy=True, kategoria="", wartosci=(), zrodla=())
-                    self._odrzucone_kategorie.add(i)
-                else:
-                    self._odrzucone_kategorie.discard(i)
-                self.ustawienia[i] = selected
-                self._reczne_dopasowania.add(i)
-                if selected.kategoria and result.produkt is not None:
-                    self.nazwy_kategorii[selected.kategoria] = result.nazwa
-                    self.metadane_edycji.produkty[("kategoria", selected.kategoria)] = (
-                        result.produkt
-                    )
-                changed.append(i)
-                if result.produkt is not None:
-                    self._wznowienie_kategorii[i] = (self.oferty[i], selected)
-            if changed:
-                self._uniewaznij_wiersze(tuple(changed))
-            for i, result in zip(rows, results, strict=False):
-                if result.wstrzymano:
-                    continue
-                chosen = self._ustawienia(i)
-                if chosen.produkt:
-                    continue
-                self._komorka(i, 2).setText(
-                    "Kategoria " + chosen.kategoria
-                    if chosen.kategoria
-                    else "Wybierz kategorię ręcznie"
-                )
-                self._komorka(i, 2).setToolTip(result.nazwa or result.komunikat)
-            if not paused:
-                self._wznowienie_kategorii.clear()
-            self.info.setText(
-                f"Zastosowano propozycje dla {len(changed)} pozycji. "
-                f"Pozostało {len(paused)}. {paused[0].komunikat} "
-                "Po odczekaniu kliknij dobór ponownie — kontynuujesz pozostałe pozycje."
-                if paused
-                else "Propozycje zastosowane. Przygotowanie dobiera kategorie osobno "
-                "dla każdej pozycji przy włączonym automacie. Nic nie wysłano."
-            )
-
-        self._zadanie(
-            lambda: dobierz_kategorie(
-                self.serwis,
-                self.sesja,
-                snapshot,
-                lambda: not self.nieaktualny,
-                self.stop.is_set,
-                ponownie=True,
-            ),
-            done,
-            "Dobór kategorii Allegro",
+        """Dawne wywołanie nie może ponownie uruchomić masowych odczytów kategorii."""
+        self.info.setText(
+            "Automatyczny dobór kategorii został usunięty. Wybierz kategorię ręcznie."
         )
 
     def nowy_produkt(self) -> None:

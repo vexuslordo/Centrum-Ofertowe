@@ -75,7 +75,7 @@ class CentrumNowychOfert(QObject):
             (
                 ("wszystkie", "Wszystkie oferty", "Produkty", "#0662BB"),
                 ("gotowe", "Gotowe do szkicu", "Zamówienia", "#00824D"),
-                ("bledy", "Wymagają poprawy", "Raporty", "#F59E0B"),
+                ("bledy", "Wymagają uwagi", "Raporty", "#F59E0B"),
                 ("nowe", "Nowe produkty Allegro", "Produkty", "#0662BB"),
                 ("ean", "Problemy z EAN", "Historia operacji", "#EF4444"),
             )

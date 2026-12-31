@@ -111,7 +111,12 @@ def oznacz_oferte(
             if wynik.komunikat and wynik.komunikat not in errors:
                 errors.append(wynik.komunikat)
     elif blad_operacji:
-        status, tone = "Błąd wysyłki", "czerwony"
+        ograniczenie = stan_wysylki(WynikTworzenia(oferta.sku, "Do poprawy", blad_operacji))
+        if ograniczenie.grupa == "wstrzymane":
+            status, tone = ograniczenie.tekst, ograniczenie.ton
+            groups.add("wstrzymane")
+        else:
+            status, tone = "Błąd wysyłki", "czerwony"
     elif errors:
         status, tone = "Do poprawy", "czerwony"
     elif state in {"Anulowano", "Nie wysłano"}:

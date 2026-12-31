@@ -1,5 +1,7 @@
 # Wiele kategorii w jednej paczce nowych ofert Allegro
 
+> Opis historyczny: nowsza dyspozycja usuwa automatyczny dobór kategorii. Zobacz [ręczne kategorie](RECZNE_KATEGORIE.md) i ADR-138.
+
 Jedna paczka może zawierać produkty różnych kategorii. Konfigurator i tryb zaawansowany korzystają ze wspólnego przygotowania.
 
 ## Automatyczne przygotowanie

@@ -81,7 +81,7 @@ def test_limit_zatrzymuje_dalszy_get_takze_przy_zlapaniu_bledu_przez_dobor(
 
 def test_rzeczywisty_adapter_przygotowuje_paczke_rownolegle_bez_post(nowe_szkice_fixture):
     from dataclasses import replace
-    from urllib.parse import parse_qs, urlsplit
+    from urllib.parse import urlsplit
 
     from vexlab.przypadki_uzycia.nowe_szkice_allegro import NoweSzkiceAllegro
     from vexlab.przypadki_uzycia.przygotowanie_paczki_allegro import przygotuj_paczke
@@ -95,7 +95,7 @@ def test_rzeczywisty_adapter_przygotowuje_paczke_rownolegle_bez_post(nowe_szkice
         def wyslij(self, method, url, headers, body):
             nonlocal active, peak
             assert method == "GET"
-            path, query = urlsplit(url).path, parse_qs(urlsplit(url).query)
+            path = urlsplit(url).path
             with lock:
                 requests.append(url)
             if path == "/sale/products":
@@ -107,8 +107,7 @@ def test_rzeczywisty_adapter_przygotowuje_paczke_rownolegle_bez_post(nowe_szkice
                     active -= 1
                 data = {"products": []}
             elif path == "/sale/matching-categories":
-                ident = str(123 + int(query["name"][0].split()[-1]))
-                data = {"matchingCategories": [{"id": ident, "name": "Kategoria " + ident}]}
+                raise AssertionError("Brak automatycznego doboru kategorii")
             elif path.endswith("/parameters"):
                 data = {"parameters": []}
             else:
@@ -119,11 +118,17 @@ def test_rzeczywisty_adapter_przygotowuje_paczke_rownolegle_bez_post(nowe_szkice
     offers = tuple(
         replace(offer, sku=str(i), tytul=f"Testowy produkt do motocykla {i}") for i in range(3)
     )
-    values = tuple(replace(settings, automatyczny=True) for _ in offers)
+    values = tuple(
+        replace(
+            settings, nowy=True, kategoria=str(123 + i), automatyczny=True, wartosci=(), zrodla=()
+        )
+        for i in range(len(offers))
+    )
     result = przygotuj_paczke(
         service, session, offers, values, (), (), lambda: False, lambda *a: None
     )
     assert peak == 3 and requests
+    assert not any("matching-categories" in url for url in requests)
     assert [p.oferta.sku for p in result] == ["0", "1", "2"]
     assert [p.produkt.kategoria for p in result] == ["123", "124", "125"]
     assert not any(p.bledy for p in result)

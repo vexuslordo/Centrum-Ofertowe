@@ -577,3 +577,5 @@ Wdrożenie poleceń właściciela w 0.49, z zapisem nazw Producentów.
 - [ADR-136 — Ograniczone równoległe odczyty przygotowania paczki](docs/adr/ADR-136-rownolegle-odczyty-paczki.md).
 
 - [ADR-137 — Domyślne ustawienia nowych ofert Allegro](docs/adr/ADR-137-domyslne-ofert.md).
+
+- [ADR-138 — Ręczny wybór kategorii nowych produktów](docs/adr/ADR-138-reczne-kategorie.md), zastępuje automatyczne sugestie z ADR-134.

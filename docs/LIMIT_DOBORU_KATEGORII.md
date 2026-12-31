@@ -1,5 +1,7 @@
 # Limit Allegro podczas doboru kategorii — poprawka robocza po 0.103.15
 
+> Opis historyczny: nowsza dyspozycja usuwa automatyczny dobór kategorii. Zobacz [ręczne kategorie](RECZNE_KATEGORIE.md) i ADR-138.
+
 Komunikat „Limit Allegro” oznacza odpowiedź HTTP 429; nie jest dowodem błędnej
 kategorii produktu. Poprzednio przypadek użycia przerywał całą operację wyjątkiem,
 przez co GUI nie prezentowało propozycji odczytanych przed limitem.

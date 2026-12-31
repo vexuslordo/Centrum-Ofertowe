@@ -19,16 +19,16 @@ def test_istniejacy_ean_wybiera_wlasna_kategorie_i_nie_wysyla_definicji(nowe_pro
     assert "POST" not in api.calls
 
 
-def test_brak_produktu_przygotowuje_nowe_rozne_kategorie_per_sku(nowe_produkty_fixture):
+def test_brak_produktu_zachowuje_reczne_rozne_kategorie_per_sku(nowe_produkty_fixture):
     service, api, _, session, offer, settings = nowe_produkty_fixture
     api.znajdz_produkty = lambda *a: ()
-    api.kategorie = lambda s, title: (
-        KategoriaSzkicu("123" if "ekran" in title else "456", "Części"),
-    )
+    api.kategorie = lambda *a: (_ for _ in ()).throw(AssertionError("Bez automatycznych kategorii"))
     resolver = AutomatycznyDoborSzkicu(service)
     first = resolver.przygotuj(session, replace(offer, tytul="Uchwyt na ekran motocykla"), settings)
     second = resolver.przygotuj(
-        session, replace(offer, sku="DRUGI", tytul="Osłona silnika motocykla", cena="999"), settings
+        session,
+        replace(offer, sku="DRUGI", tytul="Osłona silnika motocykla", cena="999"),
+        replace(settings, kategoria="456"),
     )
     assert not first.bledy and not second.bledy
     assert first.ustawienia.kategoria == "123" and second.ustawienia.kategoria == "456"
@@ -48,7 +48,9 @@ def test_niejednoznacznosc_pozostawia_wiersz_do_wyboru(nowe_produkty_fixture, wa
         if wariant == "brak_kategorii"
         else (KategoriaSzkicu("123", "Pierwsza"), KategoriaSzkicu("456", "Druga"))
     )
-    plan = AutomatycznyDoborSzkicu(service).przygotuj(session, offer, settings)
+    plan = AutomatycznyDoborSzkicu(service).przygotuj(
+        session, offer, replace(settings, kategoria="")
+    )
     assert plan.bledy and plan.produkt is None and "ręcznie" in plan.bledy[0]
     assert "POST" not in api.calls
 

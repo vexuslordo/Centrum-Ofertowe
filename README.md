@@ -80,3 +80,7 @@ Ustawienia → Domyślne ofert zapisują ilość, opcjonalną walutę, VAT wedł
 ## Roboczo: czytelne wyniki i kontynuacja wysyłki
 
 Status wskazuje, czy poprawić dane, odczekać, sprawdzić niepewny wynik czy otworzyć zapisany szkic. Klikalne grupy zaznaczają właściwe pozycje, a Sprawdź poprawione i wyślij pozostałe prowadzi przez walidację i osobne potwierdzenie bez ponawiania zapisanych/niepewnych szkiców. [Instrukcja](docs/INTUICYJNA_OBSLUGA_WYNIKOW.md). Jeszcze poza paczką 0.103.19.
+
+## Roboczo: kategorie wybierane ręcznie
+
+Na nowsze polecenie usunięto masowy automatyczny dobór kategorii. Nowe produkty wymagają ręcznego wyboru; pozostaje dopasowanie istniejącego katalogu po EAN oraz grupy parametrów różnych kategorii. [Instrukcja i zmiana wcześniejszych zasad](docs/RECZNE_KATEGORIE.md). Jeszcze poza paczką 0.103.19.

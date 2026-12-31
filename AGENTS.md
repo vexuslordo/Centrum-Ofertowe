@@ -1015,3 +1015,5 @@ Właściciel zlecił ustawienia domyślne ilości, VAT i przeliczników w Ustawi
 0.103.19: polecenie „paczka” zatwierdza jedno wydanie domyślnych ustawień nowych ofert, obejmujące całość 0.103.18. docs/POPRAWKA_0_103_19.md. Bez automatycznych wydań po dalszych edycjach.
 
 Na „robimy” po propozycji intuicyjnej obsługi błędów: czytelne statusy, pełny powód i bezpośrednia poprawka, klikalne grupy podsumowania oraz „Sprawdź poprawione i wyślij pozostałe”. Zachować źródłowe stany, rejestr, zakres pierwotnych kandydatów i końcową zgodę; bez POST zapisanych/niepewnych wyników. Otwórz szkic jest odczytowym podglądem ID. Wynik PrestaShop pozostaje osobny. docs/INTUICYJNA_OBSLUGA_WYNIKOW.md. Bez nowej paczki do polecenia.
+
+Nowsze polecenie właściciela po HTTP429: usunąć automatyczne dobieranie kategorii. Usunięta zbiorcza akcja/okno/usługa sugestii, przygotowanie nie odpytuje kategorii po tytułach. Zachować ręczne kategorie, jawny zakres, EAN-katalog i ochronę rejestru. Wcześniejsze przypisania zachować do ręcznej weryfikacji. ADR-138 i docs/RECZNE_KATEGORIE.md zastępują automatyczną część ADR-134/limitowanych propozycji. Bez nowej paczki do osobnego polecenia.

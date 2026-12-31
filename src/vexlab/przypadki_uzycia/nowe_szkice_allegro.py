@@ -341,6 +341,8 @@ class NoweSzkiceAllegro:
         produkt = None
         try:
             if u.nowy:
+                if not re.fullmatch(r"[0-9]{1,100}", u.kategoria):
+                    raise BladAllegro("KATEGORIA", "Wybierz kategorię nowego produktu ręcznie.")
                 produkt = replace(self.api.nowy_produkt(s, u.kategoria), nazwa=o.tytul)
                 sources = dict(u.zrodla)
                 for req in produkt.parametry:
