@@ -64,7 +64,7 @@ def test_po_wysylce_stopka_pokazuje_wynik_a_nie_zero_gotowych(osadzone):
     d._pokaz_wyniki()
     d._przyciski()
     page.centrum.odswiez(wymus=True)
-    assert page.centrum.odznaka_wiersza(0) == ("Wysłane", "zielony")
+    assert page.centrum.odznaka_wiersza(0) == ("Szkic zapisany", "zielony")
     assert page.centrum.odznaka_wiersza(1) == ("Sprawdź wynik", "zloty")
     assert page.centrum.uklad.licznik.text() == "1 / 2 utworzonych szkiców"
     assert page.centrum.uklad.procent.text() == "Wynik"

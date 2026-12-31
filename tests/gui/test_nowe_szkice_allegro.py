@@ -350,7 +350,7 @@ def test_gotowosc_jako_znak_a_wysylka_jako_potwierdzenie(qtbot, nowe_szkice_fixt
     w.wyslij(False)
     wykonaj(jobs)
     assert w.tabela.cellWidget(0, 4) is None
-    assert w.tabela.item(0, 4).text() == "Utworzono szkic"
+    assert w.tabela.item(0, 4).text() == "Szkic zapisany"
     assert "Utworzone: 1" in w.podsumowanie.text()
     assert w.podsumowanie.isVisible()
 

@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 
+from vexlab.gui.wynik_wysylki_ui import powod_wstrzymania
 from vexlab.przypadki_uzycia.nowe_szkice_allegro import USTAWIENIA_DO_SPRAWDZENIA, WynikTworzenia
 
 AKCJE_BEZPOSREDNIE = frozenset(
@@ -76,6 +77,15 @@ def pomoc_wysylki(w: WynikTworzenia) -> PomocWysylki:
             "szczegoly",
             "Szczegóły wysyłki",
         )
+    if stan in {"Utworzono szkic", "Szkic kompletny", "Szkic do poprawy"} and not w.ident:
+        return PomocWysylki(
+            "Brakuje potwierdzonego ID szkicu",
+            powod,
+            "Nie wysyłaj tej pozycji ponownie. Zachowaj raport i odszukaj szkic "
+            "po SKU na koncie Allegro przed następną próbą.",
+            "szczegoly",
+            "Szczegóły wysyłki",
+        )
     if w.odczytany_szkic:
         return PomocWysylki(
             "Szkic istnieje — porównaj dane",
@@ -100,6 +110,17 @@ def pomoc_wysylki(w: WynikTworzenia) -> PomocWysylki:
             wskazowka_wyniku(stan, powod),
             "wynik",
             "Sprawdź wyniki wysyłki",
+        )
+    if stan in {"Utworzono szkic", "Szkic kompletny", "Szkic do poprawy"} and w.ident:
+        return PomocWysylki(
+            "Szkic zapisany"
+            if stan != "Szkic do poprawy"
+            else "Szkic zapisany — uzupełnij dane w Allegro",
+            powod,
+            "Allegro potwierdziło zapis szkicu. Możesz otworzyć jego podgląd. "
+            "Nie wysyłaj tej pozycji ponownie; publikacja pozostaje osobną akcją.",
+            "otworz",
+            "Otwórz szkic",
         )
     if w.ident or stan in {
         "Utworzono szkic",
@@ -129,7 +150,7 @@ def pomoc_wysylki(w: WynikTworzenia) -> PomocWysylki:
             "utworz",
             "Utwórz szkic…",
         )
-    if stan == "Odrzucono" and "HTTP 429" in powod:
+    if powod_wstrzymania(w) == "limit":
         return PomocWysylki(
             "Limit żądań Allegro",
             powod,
@@ -138,15 +159,16 @@ def pomoc_wysylki(w: WynikTworzenia) -> PomocWysylki:
             "szczegoly",
             "Szczegóły wysyłki",
         )
-    if stan == "Odrzucono" and any(k in powod for k in ("HTTP 401", "HTTP 403")):
+    if powod_wstrzymania(w) == "konto":
         return PomocWysylki(
             "Sprawdź dostęp do konta Allegro",
             powod,
-            "Kliknij „Pracuj w programie”, potem Ustawienia → Integracje → Allegro. "
-            "Sprawdź konto, połączenie i zgodę na zapis ofert. Po przywróceniu dostępu "
-            "otwórz przygotowanie ponownie i kliknij „Sprawdź paczkę”.",
-            "szczegoly",
-            "Szczegóły wysyłki",
+            "Otwórz Ustawienia → Integracje → Allegro. Sprawdź połączenie i zgodę "
+            "na zapis ofert. Po przywróceniu dostępu wróć do paczki i wybierz "
+            "Sprawdź poprawione i wyślij pozostałe. Zapis wymaga potwierdzenia. "
+            "Po rzeczywistej zmianie konta otwórz przygotowanie ponownie.",
+            "polaczenie",
+            "Sprawdź połączenie",
         )
     if stan in {"Do poprawy", "Odrzucono"}:
         where = []
@@ -185,7 +207,7 @@ def pomoc_wysylki(w: WynikTworzenia) -> PomocWysylki:
             (
                 "parametry",
                 "Popraw wskazany parametr…",
-                ("parametr", "parameter", "numer katalogowy"),
+                ("parametr", "parameter", "numer katalogowy", "ean", "gtin"),
             ),
             ("gpsr", "Uzupełnij GPSR…", ("gpsr", "responsible", "bezpieczeństw")),
             ("dostawa", "Popraw dostawę…", ("dostaw", "delivery")),
@@ -201,13 +223,23 @@ def pomoc_wysylki(w: WynikTworzenia) -> PomocWysylki:
             if any(word in text for word in words):
                 if action == "parametry" and not any(
                     marker in text
-                    for marker in (":", "numer katalogowy", "parameter '", 'parameter "')
+                    for marker in (
+                        ":",
+                        "numer katalogowy",
+                        "parameter '",
+                        'parameter "',
+                        "ean",
+                        "gtin",
+                    )
                 ):
                     groups.append(("popraw", "Popraw wybrane…"))
                     continue
                 groups.append((action, label))
         action, label = groups[0] if len(groups) == 1 else ("popraw", "Popraw wybrane…")
-        return PomocWysylki("Oferta wymaga poprawy przed wysyłką", powod, steps, action, label)
+        title = "Allegro odrzuciło szkic" if stan == "Odrzucono" else "Uzupełnij dane przed wysyłką"
+        if action == "gpsr" and any(word in text for word in ("producent", "producer")):
+            title = "Brakuje producenta GPSR"
+        return PomocWysylki(title, powod, "Szkic nie został wysłany. " + steps, action, label)
     if stan == "Wstrzymano" and powod.startswith("Nie wysłano: Błąd zapisu katalogu lokalnego:"):
         return PomocWysylki(
             "Wysyłkę zatrzymał zapis lokalny",

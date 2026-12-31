@@ -81,6 +81,7 @@ from vexlab.gui.sekcja_menu import SekcjaMenu
 from vexlab.gui.srodowisko_gt import PanelSrodowiskaGT
 from vexlab.gui.statusy_produktow_allegro import StatusyProduktowAllegro
 from vexlab.gui.strony_katalogu import PasekStron, TabelaKatalogu, WyborKatalogu
+from vexlab.gui.szkic_allegro import PodgladSzkicuAllegro
 from vexlab.gui.szkice import StronaSzkicow
 from vexlab.gui.szybkie_akcje import EdytorSzybkichAkcji
 from vexlab.gui.ustawienia import InformacjeOProgramie, IntegracjeUstawien
@@ -102,6 +103,7 @@ from vexlab.przypadki_uzycia.allegro import (
     PolaczAllegro,
     SesjaAllegro,
     StatusOfertyAllegro,
+    SzczegolySzkicuAllegro,
     kontynuacja_sesji,
 )
 from vexlab.przypadki_uzycia.cenniki import BibliotekaCennikow, CennikDTO
@@ -1059,6 +1061,29 @@ class OknoVexLab(QMainWindow):
                     else None
                 )
             )
+
+        def otworz_szkic(ident: str) -> None:
+            serwis = self.allegro
+            session = d.sesja
+            if serwis is None or d.trwa or d.nieaktualny:
+                return
+
+            def pokaz(value: object) -> None:
+                if d.nieaktualny or d.stop.is_set():
+                    return
+                preview = PodgladSzkicuAllegro(
+                    d,
+                    cast(SzczegolySzkicuAllegro, value),
+                    session,
+                    self.podglad_zdjec,
+                    self._uruchom,
+                )
+                preview.show()
+
+            d._zadanie(lambda: serwis.oferta(session, ident), pokaz, "Podgląd zapisanego szkicu")
+
+        d.otworz_szkic_zadane.connect(otworz_szkic)
+        d.polaczenie_zadane.connect(self._pokaz_ustawienia_allegro)
         d.katalog_zmieniony.connect(self.odswiez)
         d.odswiez_producentow_lokalnych()
 

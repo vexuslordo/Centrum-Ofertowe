@@ -76,3 +76,7 @@ Wykryta istniejąca oferta może zostać zaktualizowana po pytaniu i zatwierdzen
 Ustawienia → Domyślne ofert zapisują ilość, opcjonalną walutę, VAT według krajów i przelicznik cen Allegro z rynkami, osobno dla każdego konta i środowiska. Nowe paczki przejmują wartości; otwarte paczki i ręczne zmiany pozostają zachowane. [Instrukcja](docs/DOMYSLNE_OFERT.md). Dostępne od paczki 0.103.19.
 
 [Zakres wydania 0.103.19](docs/POPRAWKA_0_103_19.md).
+
+## Roboczo: czytelne wyniki i kontynuacja wysyłki
+
+Status wskazuje, czy poprawić dane, odczekać, sprawdzić niepewny wynik czy otworzyć zapisany szkic. Klikalne grupy zaznaczają właściwe pozycje, a Sprawdź poprawione i wyślij pozostałe prowadzi przez walidację i osobne potwierdzenie bez ponawiania zapisanych/niepewnych szkiców. [Instrukcja](docs/INTUICYJNA_OBSLUGA_WYNIKOW.md). Jeszcze poza paczką 0.103.19.

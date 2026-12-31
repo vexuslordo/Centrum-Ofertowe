@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from vexlab.gui.wynik_wysylki_ui import stan_wysylki
 from vexlab.przypadki_uzycia.nowe_szkice_allegro import PlanNowegoSzkicu, WynikTworzenia
 from vexlab.przypadki_uzycia.paczki_ofert import OfertaPodglad
 
@@ -96,26 +97,21 @@ def oznacz_oferte(
         groups.add("gotowe")
     elif trwa:
         status, tone = "W trakcie", "szary"
-    elif state == "Opublikowane":
-        status, tone = "Opublikowane", "zielony"
-    elif uncertain:
-        status, tone = (
-            "Sprawdź wynik",
-            "zloty",
-        )
-        groups.add("bledy")
-        if wynik and wynik.komunikat and wynik.komunikat not in errors:
-            errors.append(wynik.komunikat)
-    elif state == "Wstrzymano":
-        status, tone = "Wstrzymano", "zloty"
-    elif state in {"Utworzono szkic", "Szkic kompletny"}:
-        status, tone = "Wysłane", "zielony"
-    elif state in {"Szkic do poprawy", "Do poprawy"}:
-        status, tone = "Do poprawy", "zloty"
-    elif saved:
-        status, tone = "Wysłane", "zielony"
-    elif blad_operacji or state in {"Odrzucono", "Błąd"}:
-        status, tone = "Błąd", "czerwony"
+    elif wynik and state not in {
+        "Nie sprawdzono",
+        "Nie wysłano",
+        "Anulowano",
+        "Gotowa do utworzenia",
+    }:
+        pokaz = stan_wysylki(wynik)
+        status, tone = pokaz.tekst, pokaz.ton
+        groups.add(pokaz.grupa)
+        if uncertain:
+            groups.add("bledy")
+            if wynik.komunikat and wynik.komunikat not in errors:
+                errors.append(wynik.komunikat)
+    elif blad_operacji:
+        status, tone = "Błąd wysyłki", "czerwony"
     elif errors:
         status, tone = "Do poprawy", "czerwony"
     elif state in {"Anulowano", "Nie wysłano"}:

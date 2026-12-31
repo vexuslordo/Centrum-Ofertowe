@@ -295,7 +295,7 @@ def test_wynik_wysylki_widoczny_w_konfiguratorze_przed_koncem_serii(osadzone):
     result = WynikTworzenia(d.oferty[0].sku, "Utworzono szkic", "Zapis potwierdzony", "12345678")
     d._wynik_na_zywo(0, result)
     w.odswiez()
-    assert page.centrum.odznaka_wiersza(0)[0] == "Wysłane"
+    assert page.centrum.odznaka_wiersza(0)[0] == "Szkic zapisany"
     assert "Zapis potwierdzony" in w.tabela.item(0, 2).text()
     assert not w.aktywne["ponow_poprawione"].isEnabled()
     d.trwa = False

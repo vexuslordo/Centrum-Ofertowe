@@ -165,12 +165,12 @@ def test_proste_statusy_zachowuja_rozroznienie_wyniku(nowe_szkice_fixture):
 
     offer = nowe_szkice_fixture[4]
     for result, label, ident in (
-        ("Utworzono szkic", "Wysłane", "123"),
-        ("Szkic kompletny", "Wysłane", "123"),
+        ("Utworzono szkic", "Szkic zapisany", "123"),
+        ("Szkic kompletny", "Szkic zapisany", "123"),
         ("Opublikowane", "Opublikowane", "123"),
-        ("Odrzucono", "Błąd", ""),
+        ("Odrzucono", "Błąd wysyłki", ""),
         ("Do poprawy", "Do poprawy", ""),
-        ("Szkic do poprawy", "Do poprawy", "123"),
+        ("Szkic do poprawy", "Szkic zapisany", "123"),
         ("Wynik nieznany", "Sprawdź wynik", "123"),
     ):
         state = oznacz_oferte(
@@ -179,4 +179,4 @@ def test_proste_statusy_zachowuja_rozroznienie_wyniku(nowe_szkice_fixture):
         assert state.status == label
         assert not state.gotowa
     assert oznacz_oferte(offer).status == "Nie wysłano"
-    assert oznacz_oferte(offer, blad_operacji="Błąd sieci").status == "Błąd"
+    assert oznacz_oferte(offer, blad_operacji="Błąd sieci").status == "Błąd wysyłki"

@@ -42,7 +42,7 @@ def licz_wyniki(wyniki: tuple[WynikTworzenia, ...]) -> LicznikiWysylki:
     utworzone = sum(
         (w.stan in STANY_POTWIERDZONE or w.odczytany_szkic) and bool(w.ident) for w in wyniki
     )
-    istniejace = sum(w.stan == "Już na Allegro" for w in wyniki)
+    istniejace = sum(w.stan in {"Już na Allegro", "Opublikowane"} for w in wyniki)
     odrzucone = sum(w.stan == "Odrzucono" for w in wyniki)
     niewyslane = sum(
         w.stan

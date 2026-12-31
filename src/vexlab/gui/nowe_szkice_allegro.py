@@ -50,6 +50,7 @@ from vexlab.gui.panel_pomocy_wysylki import PanelPomocyWysylki
 from vexlab.gui.parametry_szkicu_premium import WidokParametrowSzkicu
 from vexlab.gui.podglad_oferty import ObrazyOferty
 from vexlab.gui.podglad_wysylki import PodgladWysylki, podglad_planow
+from vexlab.gui.podsumowanie_wysylki import PodsumowanieWysylki
 from vexlab.gui.pomoc_wysylki_allegro import AKCJE_BEZPOSREDNIE, PomocWysylki, pomoc_wysylki
 from vexlab.gui.pomoc_wysylki_allegro import wskazowka_wyniku as wskazowka_wyniku
 from vexlab.gui.ponowienie_szkicow_allegro import PodgladNowychProb
@@ -68,6 +69,7 @@ from vexlab.gui.ustawienia_ofert_premium import WidokUstawienOfert
 from vexlab.gui.ustawienia_sprzedazy_allegro import DaneSprzedazyAllegro
 from vexlab.gui.vat_allegro import VATAllegro
 from vexlab.gui.wybor_kategorii_allegro import WyborKategoriiAllegro
+from vexlab.gui.wynik_wysylki_ui import StanWysylkiUI, stan_wysylki
 from vexlab.przypadki_uzycia.aktualizacja_paczki_allegro import AktualizujPaczkeAllegro
 from vexlab.przypadki_uzycia.allegro import BladAllegro, SesjaAllegro, kontynuacja_sesji
 from vexlab.przypadki_uzycia.domyslne_ofert import DomyslneOfert, sprawdz_domyslne
@@ -149,6 +151,8 @@ def podsumuj_wysylke(wyniki: tuple[WynikTworzenia, ...]) -> str:
 
 
 class DialogNowychSzkicow(QDialog):
+    polaczenie_zadane = Signal()
+    otworz_szkic_zadane = Signal(str)
     wynik_pozycji = Signal(int, object)
     rozpoczeto_pozycje = Signal(int)
     postep = Signal(int, str)
@@ -541,8 +545,9 @@ class DialogNowychSzkicow(QDialog):
         )
         self.info.setObjectName("opis")
         layout.addWidget(self.info)
-        self.podsumowanie = etykieta("")
-        self.podsumowanie.setObjectName("tytulSekcjiAllegro")
+        self.podsumowanie = PodsumowanieWysylki()
+        self.podsumowanie.grupa_wybrana.connect(self.wybierz_grupe_wyniku)
+        self.podsumowanie.kontynuuj.connect(self.sprawdz_i_wyslij_pozostale)
         self.podsumowanie.setToolTip(
             "Utworzone — zapis potwierdzony przez Allegro. "
             "Do sprawdzenia — czeka na potwierdzenie; "
@@ -1606,6 +1611,8 @@ class DialogNowychSzkicow(QDialog):
             "wynik": self.sprawdz_wymagajace,
             "blokada": self.sprawdz_blokade,
             "szczegoly": self.pokaz_szczegoly,
+            "otworz": self.otworz_zapisany_szkic,
+            "polaczenie": self.polaczenie_zadane.emit,
             "producent": self.producent_lokalny.setFocus,
             "zapis_lokalny": self.zapis_lokalny.setFocus,
         }
@@ -1844,6 +1851,7 @@ class DialogNowychSzkicow(QDialog):
         self._wybor()
         self._odswiez_opisy_gotowosci()
         self._odswiez_pomoc()
+        self._odswiez_podsumowanie()
 
     def _uniewaznij_wiersze(self, rows: tuple[int, ...]) -> None:
         self._potwierdzenie_ustawien = False
@@ -1994,7 +2002,12 @@ class DialogNowychSzkicow(QDialog):
             ),
         )
 
-    def przygotuj(self) -> None:
+    def przygotuj(
+        self,
+        *,
+        po_przygotowaniu: Callable[[], None] | None = None,
+        wznow_odrzucone: frozenset[int] = frozenset(),
+    ) -> None:
         if self.trwa or self.nieaktualny:
             return
         poprzednie = self.wyniki
@@ -2048,7 +2061,15 @@ class DialogNowychSzkicow(QDialog):
                 if i < len(poprzednie)
                 and (
                     not mozna_poprawic_przed_utworzeniem(poprzednie[i])
-                    or (poprzednie[i].stan == "Odrzucono" and i not in zmienione)
+                    or (
+                        poprzednie[i].stan == "Odrzucono"
+                        and i not in zmienione
+                        and not (
+                            i in wznow_odrzucone
+                            and stan_wysylki(poprzednie[i]).grupa == "wstrzymane"
+                            and not poprzednie[i].ident
+                        )
+                    )
                 )
                 else WynikTworzenia(
                     p.oferta.sku,
@@ -2084,6 +2105,9 @@ class DialogNowychSzkicow(QDialog):
                 f"Do wysłania: {sum(self._mozna_wyslac(i) for i in range(len(self.plany)))}. "
                 f"Do poprawy: {sum(bool(p.bledy) for p in self.plany)}."
             )
+
+            if po_przygotowaniu is not None and not self.stop.is_set() and not self.nieaktualny:
+                QTimer.singleShot(0, self, po_przygotowaniu)
 
         self._zadanie(zadanie, gotowe)
 
@@ -2125,6 +2149,7 @@ class DialogNowychSzkicow(QDialog):
         self.szczegoly_przycisk.setEnabled(bool(self.wyniki))
         self._filtruj()
         self._odswiez_pomoc()
+        self._odswiez_podsumowanie()
 
     def _pokaz_wynik(self, i: int, w: WynikTworzenia) -> None:
         item = self._komorka(i, 4)
@@ -2149,9 +2174,7 @@ class DialogNowychSzkicow(QDialog):
             if poprzedni is not None:
                 poprzedni.hide()
             self.tabela.removeCellWidget(i, 4)
-            item.setText(
-                "Utworzono\nSprawdź ustawienia" if w.stan == USTAWIENIA_DO_SPRAWDZENIA else w.stan
-            )
+            item.setText(stan_wysylki(w).tekst)
         pomoc = pomoc_wysylki(w)
         self._komorka(i, 4).setToolTip(w.komunikat + "\n\nCo zrobić:\n" + pomoc.kroki)
         self._komorka(i, 5).setText(w.ident)
@@ -2173,6 +2196,7 @@ class DialogNowychSzkicow(QDialog):
             self._odrzucenia[i] = w
         self._pokaz_wynik(i, w)
         self.podsumowanie.setText(podsumuj_wysylke(self.wyniki))
+        self._odswiez_podsumowanie()
         self.podsumowanie.show()
         self.wybor_zmieniony.emit()
 
@@ -2201,6 +2225,91 @@ class DialogNowychSzkicow(QDialog):
             self.info.setText("Wyłącz filtry ukrywające poprawiane pozycje i spróbuj ponownie.")
             return False
         return True
+
+    def _status_podsumowania(self, i: int) -> StanWysylkiUI:
+        status = stan_wysylki(self.wyniki[i])
+        if status.grupa == "gotowe" and (
+            not self._mozna_wyslac(i)
+            or i in self._zmienione
+            or self._blad_operacji
+            or (
+                self.katalog_uzytkownika is not None
+                and self.zapis_lokalny.isChecked()
+                and not self.producent_lokalny.currentText().strip()
+            )
+        ):
+            return StanWysylkiUI("Do poprawy", "popraw", "zloty")
+        return status
+
+    def _odswiez_podsumowanie(self) -> None:
+        if hasattr(self, "podsumowanie"):
+            self.podsumowanie.ustaw(
+                self.wyniki,
+                not self.trwa and not self.nieaktualny,
+                tuple(self._status_podsumowania(i) for i in range(len(self.wyniki))),
+            )
+            if self.wyniki and any(
+                w.stan not in {"Nie sprawdzono", "Gotowa do utworzenia"} for w in self.wyniki
+            ):
+                self.podsumowanie.show()
+
+    def wybierz_grupe_wyniku(self, grupa: str) -> None:
+        if self.trwa or self.nieaktualny:
+            return
+        rows = tuple(
+            i for i, w in enumerate(self.wyniki) if self._status_podsumowania(i).grupa == grupa
+        )
+        if rows and self._wybierz_wiersze_wyniku(rows):
+            self.info.setText(
+                f"Zaznaczono {len(rows)} pozycji tej grupy. "
+                "Wybierz pozycję, aby zobaczyć powód i następny krok."
+            )
+
+    def sprawdz_i_wyslij_pozostale(self) -> None:
+        if self.trwa or self.nieaktualny:
+            return
+        if self.kanaly and self.kanaly.presta.isChecked():
+            self.info.setText("Ta akcja dotyczy Allegro. Wybierz wyłącznie Allegro.")
+            return
+        rows = tuple(
+            i
+            for i, w in enumerate(self.wyniki)
+            if stan_wysylki(w).grupa in {"popraw", "bledy", "niewyslane", "gotowe", "wstrzymane"}
+            and self._edytowalny(i)
+            and not self.duplikaty.get(i)
+        )
+        if not rows:
+            self.info.setText(
+                "Brak niewysłanych pozycji do ponowienia. Niepewne wyniki sprawdź osobno."
+            )
+            return
+        if not self._wybierz_dokladny_zakres(rows):
+            return
+
+        def sprawdzone() -> None:
+            if self.trwa or self.nieaktualny or self.stop.is_set():
+                return
+            ready = tuple(i for i in rows if self._mozna_wyslac(i))
+            if not ready:
+                self.info.setText(
+                    "Brak pozycji gotowych do wysłania. "
+                    "Wybierz pozycję i skorzystaj ze wskazanego następnego kroku."
+                )
+                return
+            if self._wybierz_dokladny_zakres(ready):
+                self.tworz()
+
+        paused = frozenset(i for i in rows if stan_wysylki(self.wyniki[i]).grupa == "wstrzymane")
+        self.przygotuj(po_przygotowaniu=sprawdzone, wznow_odrzucone=paused)
+
+    def otworz_zapisany_szkic(self) -> None:
+        row = self._wiersz_pomocy
+        if row is None or row >= len(self.wyniki):
+            return
+        wynik = self.wyniki[row]
+        if stan_wysylki(wynik).grupa not in {"zapisane", "istniejace"} or not wynik.ident:
+            return
+        self.otworz_szkic_zadane.emit(wynik.ident)
 
     def popraw_bledne(self) -> None:
         if self.trwa or self.nieaktualny:

@@ -383,7 +383,7 @@ class KanalyPrzygotowania:
                 w.stan not in {"Nieaktywne", "Już w sklepie"} for w in self.wyniki.values()
             )
             existing = sum(w.stan == "Już w sklepie" for w in self.wyniki.values())
-            d.podsumowanie.setText(
+            d.podsumowanie.ustaw_kanaly(
                 f"Allegro: {summary_a}\nPrestaShop: {done} nieaktywnych · "
                 f"{existing} już w sklepie · {pending} do sprawdzenia"
             )
