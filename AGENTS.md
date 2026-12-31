@@ -1037,3 +1037,5 @@ Po „nie potwierdzono zmian” oraz „nie zaktualizowało”: weryfikacja nowy
 0.103.23: polecenie „porpsze paczkę” zatwierdza jedno wydanie kontroli pól i obsługi odmów operacji Allegro, obejmujące całość 0.103.22. docs/POPRAWKA_0_103_23.md. Bez automatycznych wydań po dalszych edycjach.
 
 Po kolejnym zgłoszeniu blokady starszego rejestru: nowa akcja Przygotuj nową aktualizację, ADR-140. Wyłącznie po potwierdzonym zakończeniu/odmowie operacji, świeżym odczycie, zgodzie i ponownej kontroli archiwizować oryginalny rejestr i przygotować nowy plan. Brak ID operacji/niepewny wynik/trwająca operacja pozostają zablokowane. Nie wysyłać PATCH przez odblokowanie; standardowe potwierdzenie osobno. Bez paczki do osobnego polecenia.
+
+0.103.24: polecenie „paczka” zatwierdza jedno wydanie przygotowania nowej aktualizacji po zakończonej starej operacji, obejmujące całość 0.103.23. docs/POPRAWKA_0_103_24.md. Bez automatycznych wydań po dalszych edycjach.

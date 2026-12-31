@@ -4,10 +4,10 @@ Aplikacja desktopowa dla Windows: produkty i cenniki, przygotowanie ofert Allegr
 
 ## Pobierz program
 
-**Aktualna paczka: [VexLab 0.103.23](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.23)** — powody odmów Allegro i kontrola konkretnych pól aktualizacji.
+**Aktualna paczka: [VexLab 0.103.24](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.24)** — przygotowanie nowej aktualizacji po zakończonej poprzedniej próbie.
 
-- [Pobierz VexLab-0.103.23.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.23/pobieranie/VexLab-0.103.23.zip)
-- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.23/pobieranie/VexLab-0.103.23.zip.sha256)
+- [Pobierz VexLab-0.103.24.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.24/pobieranie/VexLab-0.103.24.zip)
+- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.24/pobieranie/VexLab-0.103.24.zip.sha256)
 - [Wszystkie wydania](https://github.com/vexuslordo/Centrum-Ofertowe/releases)
 
 Wybierz powyższy nazwany plik ZIP. Automatyczne archiwa „Source code” nie zastępują paczki programu. Rozpakuj ZIP do osobnego folderu i uruchom **Uruchom VexLab.cmd**. To paczka źródeł z uruchamiaczem, nie instalator Windows. Nie usuwaj katalogu danych użytkownika podczas aktualizacji.
@@ -75,7 +75,7 @@ Wykryta istniejąca oferta automatycznie otrzymuje podgląd aktualizacji; zapis 
 
 Ustawienia → Domyślne ofert zapisują ilość, opcjonalną walutę, VAT według krajów i przelicznik cen Allegro z rynkami, osobno dla każdego konta i środowiska. Nowe paczki przejmują wartości; otwarte paczki i ręczne zmiany pozostają zachowane. [Instrukcja](docs/DOMYSLNE_OFERT.md). Dostępne od paczki 0.103.19.
 
-[Zakres wydania 0.103.23](docs/POPRAWKA_0_103_23.md).
+[Zakres wydania 0.103.24](docs/POPRAWKA_0_103_24.md).
 
 ## Czytelne wyniki i kontynuacja wysyłki
 
