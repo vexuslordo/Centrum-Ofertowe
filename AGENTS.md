@@ -1009,3 +1009,5 @@ Po zgłoszeniu „sesja staje się szybko nieaktualna”: automatyczne odnowieni
 Po zgłoszeniu pustych list GPSR z odrzuceniem autoryzacji: nie zamieniać HTTP401 w sześć pustych rejestrów. Zatrzymać odczyt, skorzystać z istniejącego odnowienia połączenia i raz ponowić GET list po przekazaniu nowej sesji. Zachować tekst/wybory formularza, blokadę zmiany konta oraz brak ponawiania zapisów. docs/GPSR_ODNOWIENIE_AUTORYZACJI.md. Poprawka robocza po 0.103.17, bez nowej paczki do polecenia.
 
 0.103.18: polecenie „paczka” zatwierdza jedno wydanie poprawki autoryzacji list GPSR/dostawy/warunków. Zawiera całość 0.103.17; docs/POPRAWKA_0_103_18.md. Bez automatycznych wydań po dalszych edycjach.
+
+Właściciel zlecił ustawienia domyślne ilości, VAT i przeliczników w Ustawieniach. Trwały port + atomowy JSON osobno per konto/środowisko, bez tokenów; nowe paczki dziedziczą początkowe wartości. Waluta paczki, ręczne zmiany i przywrócenie roboczego punktu mają pierwszeństwo. Zachować walidację kategorii VAT i reguł kursowych, potwierdzenia oraz rejestr zapisów. ADR-137 i docs/DOMYSLNE_OFERT.md. Bez migracji, zależności i nowej paczki do osobnego polecenia.

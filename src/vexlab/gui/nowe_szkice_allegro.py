@@ -70,6 +70,7 @@ from vexlab.gui.vat_allegro import VATAllegro
 from vexlab.gui.wybor_kategorii_allegro import WyborKategoriiAllegro
 from vexlab.przypadki_uzycia.aktualizacja_paczki_allegro import AktualizujPaczkeAllegro
 from vexlab.przypadki_uzycia.allegro import BladAllegro, SesjaAllegro, kontynuacja_sesji
+from vexlab.przypadki_uzycia.domyslne_ofert import DomyslneOfert, sprawdz_domyslne
 from vexlab.przypadki_uzycia.duplikaty_allegro import (
     IstniejacaOferta,
     SprawdzDuplikatyAllegro,
@@ -722,6 +723,27 @@ class DialogNowychSzkicow(QDialog):
             box.setContentsMargins(4, 4, 4, 4)
             box.addWidget(image, 0, Qt.AlignmentFlag.AlignCenter)
             self.tabela.setCellWidget(row, 7, host)
+
+    def zastosuj_domyslne(self, wartosc: DomyslneOfert) -> None:
+        if self.ustawienia or self.plany or self.wyniki or self.trwa:
+            return
+        sprawdz_domyslne(wartosc, self.sesja)
+        if not self.waluta.currentData() and wartosc.waluta:
+            self.waluta.setCurrentIndex(self.waluta.findData(wartosc.waluta))
+        self.ilosc.setValue(wartosc.ilosc)
+        for i in range(len(self.oferty)):
+            self.ustawienia[i] = replace(
+                self._ustawienia(i),
+                vat=wartosc.vat,
+                przelicznik=wartosc.przelicznik if self.waluta.currentData() == "PLN" else None,
+            )
+        self._przyciski()
+        self.info.setText(
+            "Wczytano domyślne ilość, VAT i przelicznik dla tego konta. "
+            "Możesz zmienić je dla tej paczki."
+            if wartosc.przelicznik is None or self.waluta.currentData() == "PLN"
+            else "Wczytano domyślne ilość i VAT. Przelicznik pominięto: wymaga cen w PLN."
+        )
 
     def aktualizuj_z_paczki(self) -> None:
         if self.aktualizacja_paczki is None or self.trwa or self.nieaktualny:

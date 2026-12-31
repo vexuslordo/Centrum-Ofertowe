@@ -575,3 +575,5 @@ Wdrożenie poleceń właściciela w 0.49, z zapisem nazw Producentów.
 - [ADR-135 — Wznowienie konfiguracji paczki i kontrola zdjęć](docs/adr/ADR-135-wznowienie-i-kontrola-zdjec.md).
 
 - [ADR-136 — Ograniczone równoległe odczyty przygotowania paczki](docs/adr/ADR-136-rownolegle-odczyty-paczki.md).
+
+- [ADR-137 — Domyślne ustawienia nowych ofert Allegro](docs/adr/ADR-137-domyslne-ofert.md).

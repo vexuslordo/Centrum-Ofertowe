@@ -64,6 +64,9 @@ def main() -> int:
         if archive.testzip() is not None:
             raise RuntimeError("Niepoprawna suma pliku w ZIP")
         for wymagany in (
+            "docs/DOMYSLNE_OFERT.md",
+            "src/vexlab/adaptery/domyslne_ofert_json.py",
+            "src/vexlab/gui/domyslne_ofert.py",
             "docs/POPRAWKA_0_103_18.md",
             "docs/GPSR_ODNOWIENIE_AUTORYZACJI.md",
             "tests/gui/test_gpsr_odnowienie_autoryzacji.py",

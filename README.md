@@ -70,3 +70,7 @@ Wykryta istniejąca oferta może zostać zaktualizowana po pytaniu i zatwierdzen
 [Poprawka 0.103.17 — odnawianie sesji konfiguratora](docs/POPRAWKA_0_103_17.md).
 
 [Poprawka 0.103.18 — autoryzacja list GPSR](docs/POPRAWKA_0_103_18.md).
+
+## Roboczo: domyślne nowych ofert
+
+Ustawienia → Domyślne ofert zapisują ilość, opcjonalną walutę, VAT według krajów i przelicznik cen Allegro z rynkami, osobno dla każdego konta i środowiska. Nowe paczki przejmują wartości; otwarte paczki i ręczne zmiany pozostają zachowane. [Instrukcja](docs/DOMYSLNE_OFERT.md). Jeszcze poza paczką 0.103.18.

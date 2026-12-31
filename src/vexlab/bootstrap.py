@@ -28,6 +28,7 @@ def uruchom_gui(katalog_danych: Path | None = None) -> int:
     from vexlab.adaptery.cenniki_sqlite import CennikiSQLite
     from vexlab.adaptery.czytnik_importu import CzytnikTabel
     from vexlab.adaptery.dokumenty_gpsr_sqlite import DokumentyGPSRSQLite
+    from vexlab.adaptery.domyslne_ofert_json import DomyslneOfertJSON
     from vexlab.adaptery.dziennik_cen_allegro import DziennikCenSQLite
     from vexlab.adaptery.dziennik_presta import DziennikPrestaSQLite
     from vexlab.adaptery.eksport_csv import EksportCSV
@@ -75,6 +76,7 @@ def uruchom_gui(katalog_danych: Path | None = None) -> int:
     from vexlab.przypadki_uzycia.cenniki import BibliotekaCennikow
     from vexlab.przypadki_uzycia.dashboard import Dashboard
     from vexlab.przypadki_uzycia.dokumenty_gpsr import DokumentyProducenta
+    from vexlab.przypadki_uzycia.domyslne_ofert import DomyslneNowychOfert
     from vexlab.przypadki_uzycia.duplikaty_allegro import SprawdzDuplikatyAllegro
     from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro
     from vexlab.przypadki_uzycia.eksport import EksportujKatalog
@@ -209,6 +211,7 @@ def uruchom_gui(katalog_danych: Path | None = None) -> int:
         diagnostyka_gt=SprawdzSrodowiskoGT(SrodowiskoGTWindows(), ZegarSystemowy()),
         diagnostyka=zloz_diagnostyke(),
         katalog_danych=katalog_danych.resolve(),
+        domyslne_ofert=DomyslneNowychOfert(DomyslneOfertJSON(katalog_danych / "domyslne_ofert")),
         wznowienie_paczki=WznowieniePaczki(
             PamiecPrzygotowaniaJSON(katalog_danych / "przygotowanie_paczek")
         ),

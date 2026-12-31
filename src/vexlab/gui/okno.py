@@ -52,6 +52,7 @@ from vexlab.gui.allegro import StronaAllegro
 from vexlab.gui.cenniki import StronaCennikow
 from vexlab.gui.dashboard import DashboardView
 from vexlab.gui.design_system import ikona, ikona_menu, logo_aplikacji, zastosuj_motyw
+from vexlab.gui.domyslne_ofert import DomyslneOfertPanel
 from vexlab.gui.edycja_ofert_allegro import EdycjaOfertAllegro
 from vexlab.gui.filtry_katalogu import FiltryKatalogu
 from vexlab.gui.galeria import GaleriaProduktu
@@ -101,11 +102,13 @@ from vexlab.przypadki_uzycia.allegro import (
     PolaczAllegro,
     SesjaAllegro,
     StatusOfertyAllegro,
+    kontynuacja_sesji,
 )
 from vexlab.przypadki_uzycia.cenniki import BibliotekaCennikow, CennikDTO
 from vexlab.przypadki_uzycia.dashboard import Dashboard, StanDashboardu
 from vexlab.przypadki_uzycia.diagnostyka import DiagnozujSrodowisko
 from vexlab.przypadki_uzycia.dokumenty_gpsr import DokumentyProducenta
+from vexlab.przypadki_uzycia.domyslne_ofert import DomyslneNowychOfert, DomyslneOfert
 from vexlab.przypadki_uzycia.duplikaty_allegro import APIDuplikatow, SprawdzDuplikatyAllegro
 from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro
 from vexlab.przypadki_uzycia.eksport import EksportujKatalog, WynikEksportu
@@ -318,10 +321,13 @@ class OknoVexLab(QMainWindow):
         raport_rabatow: EksportujRaportRabatow | None = None,
         powiazania: PowiazZamowienieRozmowy | None = None,
         wznowienie_paczki: WznowieniePaczki | None = None,
+        domyslne_ofert: DomyslneNowychOfert | None = None,
     ) -> None:
         super().__init__()
         self._zamkniecie_po_zapisie_paczki = False
         self.wznowienie_paczki = wznowienie_paczki
+        self.domyslne_ofert = domyslne_ofert
+        self._ladowanie_domyslnych = False
         self.logo_producenta = logo_producenta
         self.dokumenty_gpsr = dokumenty_gpsr
         self.raport_wysylki = raport_wysylki
@@ -972,7 +978,14 @@ class OknoVexLab(QMainWindow):
         ):
             self._nowe_szkice_z_paczki(oferty)
 
-    def _nowe_szkice_z_paczki(self, oferty: object, waluta: str = "", producent: str = "") -> None:
+    def _nowe_szkice_z_paczki(
+        self,
+        oferty: object,
+        waluta: str = "",
+        producent: str = "",
+        *,
+        domyslne: DomyslneOfert | None = None,
+    ) -> None:
         if self.dialog_nowych_szkicow is not None:
             self.pokaz_okno_wysylki()
             self.status.setText(
@@ -987,6 +1000,28 @@ class OknoVexLab(QMainWindow):
                 self, "Nowe szkice Allegro", "Najpierw połącz konto Allegro w Ustawieniach."
             )
             self._pokaz_ustawienia_allegro()
+            return
+        if self.domyslne_ofert is not None and domyslne is None:
+            if self._ladowanie_domyslnych:
+                return
+            self._ladowanie_domyslnych = True
+            service = self.domyslne_ofert
+            self.status.setText("Wczytywanie ustawień domyślnych nowych ofert…")
+
+            def loaded(value: object) -> None:
+                self._ladowanie_domyslnych = False
+                current = self.strona_allegro.sesja
+                if current is None or not kontynuacja_sesji(sesja, current):
+                    self.status.setText("Zmieniono konto. Otwórz paczkę ponownie.")
+                    return
+                if isinstance(value, DomyslneOfert):
+                    self._nowe_szkice_z_paczki(oferty, waluta, producent, domyslne=value)
+
+            def failed(code: str, message: str) -> None:
+                self._ladowanie_domyslnych = False
+                QMessageBox.warning(self, "Domyślne nowych ofert", message)
+
+            self._uruchom(lambda: service.odczytaj(sesja), loaded, failed)
             return
         d = DialogNowychSzkicow(
             self,
@@ -1010,6 +1045,8 @@ class OknoVexLab(QMainWindow):
         )
         if waluta and d.waluta.findData(waluta) >= 0:
             d.waluta.setCurrentIndex(d.waluta.findData(waluta))
+        if domyslne is not None:
+            d.zastosuj_domyslne(domyslne)
         if producent:
             d.producent_lokalny.setEditText(producent)
         self.dialog_nowych_szkicow = d
@@ -1983,6 +2020,23 @@ class OknoVexLab(QMainWindow):
             self.powloka.wersja, self.diagnostyka, self._uruchom
         )
         o_programie.addWidget(self.informacje_programu)
+        self.domyslne_ofert_panel = DomyslneOfertPanel(
+            self.domyslne_ofert,
+            lambda: self.strona_allegro.sesja if self.allegro is not None else None,
+            lambda session: (
+                self.nowe_szkice.api.reguly_kursowe(session, True)
+                if self.nowe_szkice is not None
+                else ()
+            ),
+            self._uruchom,
+        )
+        defaults_scroll = QScrollArea()
+        defaults_scroll.setWidgetResizable(True)
+        defaults_scroll.setWidget(self.domyslne_ofert_panel)
+        self.ustawienia_zakladki.addTab(defaults_scroll, "Domyślne ofert")
+        if self.allegro is not None:
+            self.strona_allegro.stan.connect(lambda _: self.domyslne_ofert_panel.odswiez_konto())
+
         self._dodaj_strone("Ustawienia", frame)
 
     def _pokaz_ustawienia_presta(self) -> None:
