@@ -4,10 +4,10 @@ Aplikacja desktopowa dla Windows: produkty i cenniki, przygotowanie ofert Allegr
 
 ## Pobierz program
 
-**Aktualna paczka: [VexLab 0.103.17](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.17)** — odnawianie sesji Allegro bez blokowania konfiguratora paczki.
+**Aktualna paczka: [VexLab 0.103.18](https://github.com/vexuslordo/Centrum-Ofertowe/releases/tag/v0.103.18)** — odnowienie autoryzacji przed pobraniem list GPSR, dostaw i warunków.
 
-- [Pobierz VexLab-0.103.17.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.17/pobieranie/VexLab-0.103.17.zip)
-- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.17/pobieranie/VexLab-0.103.17.zip.sha256)
+- [Pobierz VexLab-0.103.18.zip](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.18/pobieranie/VexLab-0.103.18.zip)
+- [Suma SHA256](https://raw.githubusercontent.com/vexuslordo/Centrum-Ofertowe/v0.103.18/pobieranie/VexLab-0.103.18.zip.sha256)
 - [Wszystkie wydania](https://github.com/vexuslordo/Centrum-Ofertowe/releases)
 
 Wybierz powyższy nazwany plik ZIP. Automatyczne archiwa „Source code” nie zastępują paczki programu. Rozpakuj ZIP do osobnego folderu i uruchom **Uruchom VexLab.cmd**. To paczka źródeł z uruchamiaczem, nie instalator Windows. Nie usuwaj katalogu danych użytkownika podczas aktualizacji.
@@ -68,3 +68,5 @@ Wykryta istniejąca oferta może zostać zaktualizowana po pytaniu i zatwierdzen
 [Poprawka 0.103.16 — limit doboru kategorii Allegro](docs/POPRAWKA_0_103_16.md).
 
 [Poprawka 0.103.17 — odnawianie sesji konfiguratora](docs/POPRAWKA_0_103_17.md).
+
+[Poprawka 0.103.18 — autoryzacja list GPSR](docs/POPRAWKA_0_103_18.md).

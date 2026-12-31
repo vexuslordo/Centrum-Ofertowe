@@ -1007,3 +1007,5 @@ Po zgłoszeniu „sesja staje się szybko nieaktualna”: automatyczne odnowieni
 0.103.17: polecenie „paczka” zatwierdza jedno wydanie odnowienia sesji bez blokowania konfiguratora. Zawiera całość 0.103.16; docs/POPRAWKA_0_103_17.md. Bez automatycznych wydań po dalszych edycjach.
 
 Po zgłoszeniu pustych list GPSR z odrzuceniem autoryzacji: nie zamieniać HTTP401 w sześć pustych rejestrów. Zatrzymać odczyt, skorzystać z istniejącego odnowienia połączenia i raz ponowić GET list po przekazaniu nowej sesji. Zachować tekst/wybory formularza, blokadę zmiany konta oraz brak ponawiania zapisów. docs/GPSR_ODNOWIENIE_AUTORYZACJI.md. Poprawka robocza po 0.103.17, bez nowej paczki do polecenia.
+
+0.103.18: polecenie „paczka” zatwierdza jedno wydanie poprawki autoryzacji list GPSR/dostawy/warunków. Zawiera całość 0.103.17; docs/POPRAWKA_0_103_18.md. Bez automatycznych wydań po dalszych edycjach.

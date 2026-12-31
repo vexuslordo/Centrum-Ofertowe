@@ -776,7 +776,7 @@ wheels = [
 
 [[package]]
 name = "vexlab"
-version = "0.103.17.dev0"
+version = "0.103.18.dev0"
 source = { editable = "." }
 dependencies = [
     { name = "defusedxml" },
