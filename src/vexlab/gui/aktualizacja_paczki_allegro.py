@@ -104,6 +104,15 @@ class AktualizacjaPaczkiAllegro(QDialog):
         self.trwa = False
         self.stop = Event()
         self.plany: dict[int, PlanAktualizacji] = {}
+        self.podglady_zapisow: dict[int, PlanAktualizacji] = {}
+        self.oczekujace: dict[int, str] = {}
+        self.stany_wynikow: dict[int, str] = {}
+        self._odczyty = 0
+        self._zamknieto = False
+        self.timer_wyniku = QTimer(self)
+        self.timer_wyniku.setSingleShot(True)
+        self.timer_wyniku.setInterval(3000)
+        self.timer_wyniku.timeout.connect(self._sprawdz_oczekujace)
         self.setWindowTitle("Aktualizuj oferty Allegro z paczki")
         view = WidokUstawienOfert(
             self,
@@ -155,8 +164,7 @@ class AktualizacjaPaczkiAllegro(QDialog):
         self.wybor: dict[int, QCheckBox] = {}
         for row, (offer, _, _) in enumerate(dane):
             item = QTableWidgetItem(offer.sku)
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Checked)
+            item.setText("")
             self.tabela.setItem(row, 0, item)
             check = QCheckBox(offer.sku)
             check.setChecked(True)
@@ -190,6 +198,10 @@ class AktualizacjaPaczkiAllegro(QDialog):
         box.addLayout(selection)
         box.addWidget(self.tabela, 1)
         detail = view.sekcja("2. Podgląd oferty")
+        self.komunikat_wyniku = QLabel("Wybierz pozycję, aby zobaczyć jej stan.")
+        self.komunikat_wyniku.setTextFormat(Qt.TextFormat.PlainText)
+        self.komunikat_wyniku.setWordWrap(True)
+        detail.addWidget(self.komunikat_wyniku)
         self.obrazy = ObrazyOferty(self, zdjecia, uruchom)
         self.finished.connect(lambda _: self.obrazy.zamknij())
         self._ostatni_podglad: tuple[PlanAktualizacji, int] | None = None
@@ -239,7 +251,6 @@ class AktualizacjaPaczkiAllegro(QDialog):
         self.postep.hide()
         view.glowny.insertWidget(view.glowny.count() - 2, self.postep)
         self.postep_zmieniony.connect(self.postep.setValue)
-        self.tabela.itemChanged.connect(self._zmiana_zaznaczenia)
         self._odswiez_gotowosc()
         self.setWindowState(self.windowState() | Qt.WindowState.WindowMaximized)
 
@@ -292,27 +303,33 @@ class AktualizacjaPaczkiAllegro(QDialog):
         )
 
     def wynik(self, row: int, text: str) -> None:
-        item = QTableWidgetItem(text.split("\n", 1)[0])
-        item.setToolTip(text)
+        title = text.split("\n", 1)[0]
+        if title == "Sprawdź wynik":
+            title = (
+                "Oczekiwanie na Allegro"
+                if "nadal przetwarza" in text or "PRZETWARZANIE:" in text
+                else "Nie potwierdzono zmian"
+            )
+        elif title == "Błąd":
+            title = "Błąd aktualizacji"
+        self.stany_wynikow[row] = title
+        item = QTableWidgetItem(title)
+        details = {
+            "Zaktualizowano": "Potwierdzono odczytem nowe dane oferty na Allegro.",
+            "Bez zmian": "Dane są takie same. Nie wysłano aktualizacji.",
+            "Podgląd gotowy": "Zmiany przygotowane, jeszcze niewysłane. Zatwierdź aktualizację.",
+        }
+        item.setToolTip(title + "\n" + details.get(title, text))
         self.tabela.setItem(row, 3, item)
+        if hasattr(self, "podsumowanie"):
+            self._odswiez_gotowosc()
 
     def wybrane(self) -> tuple[int, ...]:
-        return tuple(
-            i
-            for i in range(len(self.dane))
-            if (item := self.tabela.item(i, 0)) is not None
-            and item.checkState() == Qt.CheckState.Checked
-        )
+        return tuple(i for i in range(len(self.dane)) if self.wybor[i].isChecked())
 
     def _zaznacz_wiersz(self, row: int, value: bool) -> None:
-        item = self.tabela.item(row, 0)
-        if item is not None:
-            item.setCheckState(Qt.CheckState.Checked if value else Qt.CheckState.Unchecked)
-
-    def _zmiana_zaznaczenia(self, item: QTableWidgetItem) -> None:
-        if item.column() == 0:
-            self.wybor[item.row()].setChecked(item.checkState() == Qt.CheckState.Checked)
-            self._odswiez_gotowosc()
+        self.wybor[row].setChecked(value)
+        self._odswiez_gotowosc()
 
     def zaznacz(self, mode: str) -> None:
         if self.trwa:
@@ -328,7 +345,14 @@ class AktualizacjaPaczkiAllegro(QDialog):
             self._zaznacz_wiersz(row, chosen)
 
     def _gotowe(self) -> tuple[int, ...]:
-        return tuple(i for i in self.wybrane() if i in self.plany and self.plany[i].roznice)
+        return tuple(
+            i
+            for i in self.wybrane()
+            if i in self.plany
+            and self.plany[i].roznice
+            and i not in self.oczekujace
+            and self.stany_wynikow.get(i) != "Nie potwierdzono zmian"
+        )
 
     def _odswiez_gotowosc(self) -> None:
         ready = self._gotowe()
@@ -337,12 +361,36 @@ class AktualizacjaPaczkiAllegro(QDialog):
         unchanged = len(selected) - missing - len(ready)
         self.podsumowanie.setText(
             f"Zaznaczone: {len(selected)} · Gotowe do aktualizacji: {len(ready)} · "
-            f"Bez zmian: {unchanged} · Bez podglądu / pominięte: {missing}"
+            f"Bez zmian: {unchanged} · Bez podglądu / pominięte: {missing} · "
+            f"Oczekujące na potwierdzenie: {len(self.oczekujace)}"
         )
+        outcomes = (
+            "Zaktualizowano",
+            "Bez zmian",
+            "Oczekiwanie na Allegro",
+            "Nie potwierdzono zmian",
+            "Błąd aktualizacji",
+        )
+        counts = {
+            name: sum(value == name for value in self.stany_wynikow.values()) for name in outcomes
+        }
+        if any(counts.values()):
+            self.podsumowanie.setText(
+                self.podsumowanie.text()
+                + "\nWynik: "
+                + " · ".join(f"{name}: {count}" for name, count in counts.items())
+            )
         self.zapisz_przycisk.setEnabled(bool(ready) and not self.trwa and self.aktualne())
-        self.zapisz_przycisk.setText(
-            f"Zatwierdź aktualizację ({len(ready)})…" if ready else "Najpierw pobierz podgląd zmian"
-        )
+        button_text = "Najpierw pobierz podgląd zmian"
+        if ready:
+            button_text = f"Zatwierdź aktualizację ({len(ready)})…"
+        elif self.oczekujace:
+            button_text = "Oczekiwanie na potwierdzenie Allegro"
+        elif counts["Nie potwierdzono zmian"]:
+            button_text = "Nie potwierdzono zmian — sprawdź wynik"
+        elif counts["Zaktualizowano"]:
+            button_text = "Aktualizacja zakończona"
+        self.zapisz_przycisk.setText(button_text)
         self.zapisz_przycisk.setToolTip(
             "Zapis dotyczy tylko zaznaczonych ofert z gotowym podglądem zmian. "
             "Brak dopasowania, błąd lub brak zmian nie zatrzymuje pozostałych pozycji."
@@ -353,6 +401,7 @@ class AktualizacjaPaczkiAllegro(QDialog):
 
     def uniewaznij(self, *_: object) -> None:
         self.plany.clear()
+        self.podglady_zapisow.clear()
         if hasattr(self, "zapisz_przycisk"):
             self._odswiez_gotowosc()
             self._wyczysc_podglad()
@@ -428,7 +477,11 @@ class AktualizacjaPaczkiAllegro(QDialog):
                     )
                     self.wynik(row, label + "\n" + message)
             finish()
-            if self.tabela.currentRow() not in self.plany and self.plany:
+            if (
+                self.tabela.currentRow() not in self.plany
+                and self.tabela.currentRow() not in self.podglady_zapisow
+                and self.plany
+            ):
                 self.tabela.selectRow(min(self.plany))
             self.pokaz_roznice()
             if po_zakonczeniu and self.aktualne() and not self.stop.is_set():
@@ -560,9 +613,19 @@ class AktualizacjaPaczkiAllegro(QDialog):
 
     def pokaz_roznice(self) -> None:
         row = self.tabela.currentRow()
-        plan = self.plany.get(row)
+        plan = self.plany.get(row) or self.podglady_zapisow.get(row)
+        result = self.tabela.item(row, 3) if row >= 0 else None
+        self.komunikat_wyniku.setText(
+            result.toolTip() if result else "Wybierz pozycję, aby zobaczyć jej stan."
+        )
         if plan:
-            text = f"ID Allegro: {plan.baza.ident} · SKU na koncie: {plan.baza.sku}\n\n"
+            result = self.tabela.item(row, 3)
+            status = result.toolTip() if result else ""
+            text = (
+                status
+                + "\n\n"
+                + f"ID Allegro: {plan.baza.ident} · SKU na koncie: {plan.baza.sku}\n\n"
+            )
             if plan.baza.sku.strip() != self.dane[row][0].sku.strip():
                 text += (
                     "Ręczny cel: SKU na koncie różni się od SKU paczki. Sprawdź wybraną ofertę.\n\n"
@@ -612,12 +675,26 @@ class AktualizacjaPaczkiAllegro(QDialog):
             != QMessageBox.StandardButton.Yes
         ):
             return
-        plans = dict(self.plany)
-        self.plany.clear()
+        plans = {i: self.plany.pop(i) for i in rows}
+        self.podglady_zapisow.update(plans)
+        self._odczyty = 0
+
+        def zapisano(row: int, value: object) -> None:
+            text = str(value)
+            self.wynik(row, text)
+            if text == "Sprawdź wynik":
+                self.oczekujace[row] = plans[row].baza.ident
+                self.wynik(
+                    row,
+                    "Oczekiwanie na Allegro\nAktualizacja przyjęta. "
+                    "Program sprawdzi wynik automatycznie; nie wysyłaj ponownie.",
+                )
+                self.timer_wyniku.start()
+
         self.seria(
             rows,
             lambda row: self.serwis.zapisz(self.sesja, plans[row], self.aktualne),
-            lambda row, value: self.wynik(row, str(value)),
+            zapisano,
         )
 
     def edytuj_kody(self) -> None:
@@ -661,16 +738,47 @@ class AktualizacjaPaczkiAllegro(QDialog):
             self.uniewaznij()
             editor.deleteLater()
 
-    def sprawdz(self) -> None:
-        targets = {i: self.ident(i) for i in self.wybrane()}
+    def _sprawdz_oczekujace(self) -> None:
+        if self._zamknieto or not self.aktualne() or self.stop.is_set():
+            return
+        if self.trwa:
+            self.timer_wyniku.start()
+            return
+        if self._odczyty >= 3 or not self.oczekujace:
+            return
+        self._odczyty += 1
+        self._sprawdz_cele(dict(self.oczekujace), automatycznie=True)
+
+    def _sprawdz_cele(self, targets: dict[int, str], *, automatycznie: bool = False) -> None:
+        def wynik(row: int, value: object) -> None:
+            text = str(value)
+            if text == "Zaktualizowano":
+                self.oczekujace.pop(row, None)
+            if self.ident(row) == targets[row]:
+                self.wynik(row, text)
+
+        def dalej() -> None:
+            if automatycznie and self.oczekujace and self._odczyty < 3:
+                self.timer_wyniku.start()
+
         self.seria(
-            tuple(i for i, ident in targets.items() if ident),
-            lambda row: self.serwis.sprawdz(self.sesja, targets[row], self.aktualne),
-            lambda row, value: self.wynik(row, str(value)),
+            tuple(targets),
+            lambda row: self.serwis.sprawdz(
+                self.sesja, targets[row], self.aktualne, szczegoly=True
+            ),
+            wynik,
+            po_zakonczeniu=dalej,
         )
 
+    def sprawdz(self) -> None:
+        self.timer_wyniku.stop()
+        targets = {i: self.oczekujace.get(i) or self.ident(i) for i in self.wybrane()}
+        self._sprawdz_cele({i: ident for i, ident in targets.items() if ident})
+
     def reject(self) -> None:
+        self.timer_wyniku.stop()
         if self.trwa:
             self.stop.set()
             return
+        self._zamknieto = True
         super().reject()

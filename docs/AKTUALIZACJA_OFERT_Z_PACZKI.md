@@ -122,3 +122,28 @@ pozostaje dostępny w menu i nadal obejmuje także szkice.
 Weryfikacja nowego przycisku: 49 testów aktualizacji i dopasowania, kontrole
 Ruff/formatowania, mypy, siedem kontraktów importów i diagnostyka zaliczone.
 Testy syntetyczne, bez zapisów na koncie Allegro.
+
+## Potwierdzanie wyniku i czytelność po zapisie
+
+Po zgłoszeniu 0.103.21 z samym „Sprawdź wynik”: odpowiedź asynchroniczna jest
+sprawdzana od razu, a następnie GUI wykonuje do trzech zaplanowanych odczytów
+wyniku (bez ponawiania PATCH). PRZETWARZANIE/Retry-After jest oczekiwaniem,
+nie błędem zapisu; transport nadal egzekwuje odczekanie. Zatrzymanie, zamknięcie
+lub zmiana konta blokują dalsze odczyty. Po limicie pozostaje jawne sprawdzenie.
+
+Tabela i liczniki rozróżniają Zaktualizowano (potwierdzono odczytem), Bez zmian
+(nic nie wysłano), Oczekiwanie na Allegro, Nie potwierdzono zmian i Błąd
+aktualizacji. Podgląd zatwierdzonych danych pozostaje po wysłaniu, a wynik
+wybranej pozycji i powód są widoczne nad podglądem bez zmiany zakładki.
+Niewysłane plany nie są kasowane przy wysłaniu innego zaznaczenia.
+Nieznanego wyniku nie można wysłać ponownie; rejestr pozostaje źródłem blokady.
+Nie uznajemy sukcesu na podstawie samego HTTP202 ani braku wyjątku.
+Usunięto podwójne checkboxy i podwójne teksty SKU w tabeli aktualizacji.
+
+Dolne podsumowanie przygotowania jest domyślnie zwinięte do jednego wiersza.
+Przycisk Rozwiń wyniki pokazuje grupy i akcję kontynuacji. Krótki komunikat
+operacji nie rozciąga stopki na kolejne wiersze. Logika filtrowania/zgód bez zmian.
+
+Weryfikacja: 76 testów aktualizacji i podsumowania oraz 15 regresji osadzonego
+widoku/centrum, Ruff/format, mypy i siedem kontraktów importów. Syntetyczne
+Linux/offscreen; bez testu rzeczywistego konta Allegro. Bez nowej paczki.

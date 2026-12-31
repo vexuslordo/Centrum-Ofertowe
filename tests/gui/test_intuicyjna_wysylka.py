@@ -200,3 +200,19 @@ def test_aktywny_dubel_ma_id_aktywnej_oferty():
         ),
     )
     assert result.stan == "Opublikowane" and result.ident == "222"
+
+
+def test_podsumowanie_domyslnie_zwarte_i_rozwijane(qtbot):
+    from vexlab.gui.podsumowanie_wysylki import PodsumowanieWysylki
+
+    w = PodsumowanieWysylki()
+    qtbot.addWidget(w)
+    w.resize(1200, 40)
+    w.ustaw((WynikTworzenia("SKU", "Do poprawy", "Brak VAT"),), True)
+    w.show()
+    assert w.szczegoly.isHidden()
+    assert w.sizeHint().height() < 65
+    w.rozwin.click()
+    assert not w.szczegoly.isHidden() and w.ponow.isVisible()
+    w.rozwin.click()
+    assert w.szczegoly.isHidden()

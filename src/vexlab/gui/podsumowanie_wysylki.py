@@ -2,7 +2,16 @@
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QResizeEvent
-from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout
+from PySide6.QtWidgets import (
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from vexlab.gui.prezentacja_wysylki import STANY_POTWIERDZONE
 from vexlab.gui.wynik_wysylki_ui import StanWysylkiUI, stan_wysylki
@@ -33,14 +42,28 @@ class PodsumowanieWysylki(QFrame):
         root.setSpacing(5)
         self.tytul = QLabel()
         self.tytul.setTextFormat(Qt.TextFormat.PlainText)
-        self.tytul.setWordWrap(True)
+        self.tytul.setWordWrap(False)
+        self.tytul.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.tytul.setObjectName("tytulSekcjiAllegro")
-        root.addWidget(self.tytul)
+        header = QHBoxLayout()
+        header.addWidget(self.tytul, 1)
+        self.rozwin = QPushButton("Rozwiń wyniki ▾")
+        self.rozwin.setCheckable(True)
+        self.rozwin.setAccessibleName("Rozwiń lub zwiń szczegóły wyników paczki")
+        header.addWidget(self.rozwin)
+        root.addLayout(header)
+        self.szczegoly = QWidget()
+        detail = QVBoxLayout(self.szczegoly)
+        detail.setContentsMargins(0, 0, 0, 0)
+        detail.setSpacing(4)
+        self.szczegoly.hide()
+        root.addWidget(self.szczegoly)
+        self.rozwin.toggled.connect(self._rozwin)
         self.kanaly = QLabel()
         self.kanaly.setTextFormat(Qt.TextFormat.PlainText)
         self.kanaly.setWordWrap(True)
         self.kanaly.hide()
-        root.addWidget(self.kanaly)
+        detail.addWidget(self.kanaly)
         grid = QGridLayout()
         self._grid = grid
         self.grupy: dict[str, QPushButton] = {}
@@ -50,7 +73,7 @@ class PodsumowanieWysylki(QFrame):
             b.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
             grid.addWidget(b, i // 2, i % 2)
             self.grupy[key] = b
-        root.addLayout(grid)
+        detail.addLayout(grid)
         self.ponow = QPushButton("Sprawdź poprawione i wyślij pozostałe…")
         self.ponow.setObjectName("primary")
         self.ponow.setToolTip(
@@ -58,13 +81,22 @@ class PodsumowanieWysylki(QFrame):
             "Zapisane i niepewne wyniki nie będą wysyłane ponownie."
         )
         self.ponow.clicked.connect(lambda: self.kontynuuj.emit())
-        root.addWidget(self.ponow)
+        detail.addWidget(self.ponow)
+
+    def _rozwin(self, value: bool) -> None:
+        self.szczegoly.setVisible(value)
+        self.rozwin.setText("Zwiń wyniki ▴" if value else "Rozwiń wyniki ▾")
+        self._rozmiesc()
+
+    def _rozmiesc(self) -> None:
+        columns = 4 if self.width() >= 900 else 2
+        buttons = [button for button in self.grupy.values() if not button.isHidden()]
+        for i, button in enumerate(buttons):
+            self._grid.addWidget(button, i // columns, i % columns)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
-        columns = 4 if self.width() >= 900 else 2
-        for i, button in enumerate(self.grupy.values()):
-            self._grid.addWidget(button, i // columns, i % columns)
+        self._rozmiesc()
 
     def setText(self, text: str) -> None:
         self._tekst = text
@@ -108,6 +140,8 @@ class PodsumowanieWysylki(QFrame):
             self.grupy[key].setVisible(count[key] > 0)
             self.grupy[key].setEnabled(enabled)
             self.grupy[key].setToolTip("Zaznacz pozycje tej grupy i pokaż szczegóły.")
+        self.tytul.setToolTip(self.tytul.text())
+        self._rozmiesc()
         self.ponow.setEnabled(
             enabled
             and any(count[k] for k in ("popraw", "bledy", "gotowe", "niewyslane", "wstrzymane"))

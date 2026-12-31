@@ -331,3 +331,40 @@ def test_tryb_opublikowanych_blokuje_szkic_nawet_po_recznym_wpisaniu_id(aktualiz
             tylko_opublikowane=True,
         )
     assert api.patches == api.uploads == 0
+
+
+def test_zaakceptowana_operacja_moze_byc_od_razu_potwierdzona(aktualizacja):
+    service, api, _, session, _, _ = aktualizacja
+    plan = plan_for(aktualizacja)
+    api.pending = True
+    api.operacja_szkicu = lambda *args: True
+    assert service.zapisz(session, plan, lambda: True) == "Zaktualizowano"
+    assert api.patches == 1
+
+
+def test_oczekiwanie_wyjasnia_czy_operacja_trwa_czy_dane_nie_zgodne(aktualizacja):
+    service, api, registry, session, _, _ = aktualizacja
+    plan = plan_for(aktualizacja)
+    api.pending = True
+    service.zapisz(session, plan, lambda: True)
+    assert "nadal przetwarza" in service.sprawdz(session, "123", lambda: True, szczegoly=True)
+    api.pending = False
+    api.current = replace(
+        api.current, dane=json_pola({**json.loads(api.current.dane), "name": "Inny"})
+    )
+    assert "zgodności" in service.sprawdz(session, "123", lambda: True, szczegoly=True)
+    assert registry.odczytaj(EdytujOfertyAllegro.klucz(session, "123")) is not None
+
+
+def test_retry_after_po_patch_jest_oczekiwaniem_a_nie_bledem_zapisu(aktualizacja):
+    service, api, _, session, _, _ = aktualizacja
+    plan = plan_for(aktualizacja)
+    api.pending = True
+
+    def poczekaj(*args):
+        raise BladAllegro("PRZETWARZANIE", "Retry-After")
+
+    api.operacja_szkicu = poczekaj
+    assert service.zapisz(session, plan, lambda: True) == "Sprawdź wynik"
+    assert "Retry-After" in service.sprawdz(session, "123", lambda: True, szczegoly=True)
+    assert api.patches == 1

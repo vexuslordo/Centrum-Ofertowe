@@ -103,7 +103,7 @@ def test_zmiana_pol_lub_celu_uniewaznia_podglad(dialog):
 def test_odznaczona_pozycja_nie_trafia_do_zapisu(dialog):
     w, jobs, api = dialog
     preview(w, jobs)
-    w.tabela.item(0, 0).setCheckState(Qt.CheckState.Unchecked)
+    w.wybor[0].setChecked(False)
     w.zapisz()
     assert not jobs and api.patches == 0
 
@@ -374,3 +374,57 @@ def test_aktualizacja_opublikowanych_nie_wybiera_pierwszego_z_dwoch_celow(dialog
     assert not w.ident(0)
     w.przygotuj()
     assert not jobs and not w.plany and api.patches == 0
+
+
+def test_async_sam_sprawdza_wynik_bez_powtornego_patch_i_zachowuje_podglad(dialog, monkeypatch):
+    w, jobs, api = dialog
+    preview(w, jobs)
+    api.pending = True
+    monkeypatch.setattr(
+        "vexlab.gui.aktualizacja_paczki_allegro.potwierdz_aktualizacje",
+        lambda *args: QMessageBox.StandardButton.Yes,
+    )
+    w.zapisz()
+    wykonaj(jobs)
+    assert api.patches == 1 and w.oczekujace == {0: "123"}
+    assert 0 in w.podglady_zapisow and not w._gotowe()
+    assert w.timer_wyniku.isActive()
+    w.pokaz_roznice()
+    assert w.podglad_po.widget() is not None
+    api.pending = False
+    w.timer_wyniku.stop()
+    w._sprawdz_oczekujace()
+    wykonaj(jobs)
+    assert w.tabela.item(0, 3).text() == "Zaktualizowano"
+    assert not w.oczekujace and api.patches == 1
+    assert not w.zapisz_przycisk.isEnabled()
+
+
+def test_oczekiwanie_ma_limit_trzech_odczytow_i_zamkniecie_je_zatrzymuje(dialog):
+    w, jobs, _ = dialog
+    w.oczekujace = {0: "123"}
+    for _ in range(3):
+        w._sprawdz_oczekujace()
+        wykonaj(jobs)
+        w.timer_wyniku.stop()
+    assert w._odczyty == 3
+    w._sprawdz_oczekujace()
+    assert not jobs
+    w._odczyty = 0
+    w.reject()
+    w._sprawdz_oczekujace()
+    assert not jobs and not w.timer_wyniku.isActive()
+
+
+def test_wynik_jest_jednoznaczny_i_widoczny_bez_przelaczania_zakladek(dialog):
+    w, _, _ = dialog
+    w.tabela.selectRow(0)
+    w.wynik(0, "Zaktualizowano")
+    w.pokaz_roznice()
+    assert "Potwierdzono odczytem" in w.komunikat_wyniku.text()
+    assert "Zaktualizowano: 1" in w.podsumowanie.text()
+    w.wynik(0, "Sprawdź wynik\nNie potwierdzono zgodności danych.")
+    w.pokaz_roznice()
+    assert w.tabela.item(0, 3).text() == "Nie potwierdzono zmian"
+    assert "Zaktualizowano: 0" in w.podsumowanie.text()
+    assert "Nie potwierdzono zmian: 1" in w.podsumowanie.text()

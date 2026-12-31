@@ -295,7 +295,6 @@ class AktualizujPaczkeAllegro:
             raise
         if response.operacja:
             self.rejestr.operacja(key, ProbaZapisu(skrot(expected), response.operacja))
-            return "Sprawdź wynik"
         try:
             return self.sprawdz(s, plan.baza.ident, aktualne)
         except BladAllegro as exc:
@@ -305,20 +304,41 @@ class AktualizujPaczkeAllegro:
                 "Nie ponawiaj zapisu; sprawdź wynik. " + str(exc),
             ) from None
 
-    def sprawdz(self, s: SesjaAllegro, ident: str, aktualne: Callable[[], bool]) -> str:
+    def sprawdz(
+        self, s: SesjaAllegro, ident: str, aktualne: Callable[[], bool], *, szczegoly: bool = False
+    ) -> str:
         account = self.kontekst(s, aktualne)
         key = EdytujOfertyAllegro.klucz(s, ident)
         attempt = self.rejestr.odczytaj(key)
         if attempt is None:
             return "Brak oczekującej aktualizacji"
-        if attempt.operacja and not self.api.operacja_szkicu(s, ident, attempt.operacja):
-            return "Sprawdź wynik"
+        waiting = False
+        if attempt.operacja:
+            try:
+                waiting = not self.api.operacja_szkicu(s, ident, attempt.operacja)
+            except BladAllegro as exc:
+                if exc.kod != "PRZETWARZANIE":
+                    raise
+                waiting = True
+        if waiting:
+            return "Sprawdź wynik" + (
+                "\nAllegro nadal przetwarza aktualizację lub wymaga odczekania (Retry-After). "
+                "Zmiany wysłano; nie ponawiaj zapisu."
+                if szczegoly
+                else ""
+            )
         fresh = self.api.odczytaj_aktualizacje(s, ident)
         if (
             fresh.konto != account
             or fresh.ident != ident
             or skrot(json.loads(fresh.dane)) != attempt.cel
         ):
-            return "Sprawdź wynik"
+            return "Sprawdź wynik" + (
+                "\nNie potwierdzono zgodności odczytanych danych z wysłaną aktualizacją. "
+                "Zachowano blokadę ponownego zapisu. Sprawdź ofertę na Allegro "
+                "i ponów wyłącznie odczyt wyniku."
+                if szczegoly
+                else ""
+            )
         self.rejestr.zakoncz(key)
         return "Zaktualizowano"
