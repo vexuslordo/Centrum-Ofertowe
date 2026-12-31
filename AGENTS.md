@@ -1033,3 +1033,5 @@ Po zgłoszeniu niejasnej aktualizacji w 0.103.21: zachować podgląd po PATCH, w
 0.103.22: polecenie „paczka” zatwierdza jedno wydanie potwierdzania aktualizacji i zwartego dolnego panelu, obejmujące całość 0.103.21. docs/POPRAWKA_0_103_22.md. Bez automatycznych wydań po kolejnych edycjach.
 
 Po „nie potwierdzono zmian” oraz „nie zaktualizowało”: weryfikacja nowych prób per pole z opcjonalnymi odciskami w JSON (ADR-139), brak automatycznego potwierdzenia starych blokad; obsłużyć HTTP422 operacji jako odmowę z powodem errors, nie ukrywać jej jako NIEZNANY. Zachować ścisłą kontrolę galerii, ID/publikacji/GPSR i rejestr. Nie twierdzić, że zapis nastąpił na realnym koncie. Bez paczki do osobnego polecenia.
+
+0.103.23: polecenie „porpsze paczkę” zatwierdza jedno wydanie kontroli pól i obsługi odmów operacji Allegro, obejmujące całość 0.103.22. docs/POPRAWKA_0_103_23.md. Bez automatycznych wydań po dalszych edycjach.
