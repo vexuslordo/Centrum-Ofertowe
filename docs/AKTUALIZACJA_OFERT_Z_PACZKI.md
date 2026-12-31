@@ -60,3 +60,19 @@ raz na sesję; ponowne otwarcie pozostaje dostępne przez Aktualizuj z paczki.
 Po zakończeniu bieżącej serii pytanie nie wstrzymuje innych nowych ofert.
 Zmiana robocza bez nowej paczki. Testy na syntetycznych danych, bez zapisu na
 rzeczywistym koncie Allegro.
+
+## Uproszczone przygotowanie wykrytych ofert
+
+Po nowszej prośbie właściciela o automatyczną aktualizację i czytelniejsze okno:
+wykrycie istniejących ofert otwiera od razu przygotowanie podglądu, bez wstępnego
+pytania o przejście. Jednoznaczne dopasowanie SKU wybiera cel; kilka celów nadal
+wymaga wskazania. Domyślne pola to tytuł, opis i zdjęcia, a brak opisu lub galerii
+zachowuje obecne dane. Cenę i ilość użytkownik może włączyć jawnie; domyślna ilość
+nowych szkiców nie zastępuje automatycznie stanu oferty. Odczyty wykonują się
+automatycznie, PATCH dopiero po przycisku i końcowym potwierdzeniu zawierającym
+SKU, ID oraz listę zmienianych pól. Zachowane rejestry, kontrola sesji, zatrzymanie,
+świeży odczyt przed zapisem i blokada niepewnego wyniku. Nie zmieniono logiki
+ręcznej aktualizacji z menu. Bez migracji i zależności, bez nowej paczki.
+
+Sprawdzenie: 45 testów GUI/integracyjnych aktualizacji i propozycji, Ruff, mypy,
+siedem kontraktów importów. Testy wyłącznie na syntetycznych danych bez Allegro.

@@ -308,3 +308,30 @@ def test_kandydaci_z_duplikatow_nie_wybieraja_wieloznacznego_celu(dialog):
     )
     assert w.cele[0].count() == 2 and not w.ident(0)
     assert not jobs and api.patches == 0
+
+
+def test_automatyczny_podglad_nie_zapisuje_i_wymaga_zgody(dialog, qtbot, monkeypatch):
+    w, jobs, api = dialog
+    w.przygotuj_automatycznie()
+    assert w.tryb_prosty and len(jobs) == 1
+    wykonaj(jobs)  # odczyt dopasowania
+    qtbot.waitUntil(lambda: len(jobs) == 1)
+    wykonaj(jobs)  # odczyt i plan
+    assert w.plany and api.patches == api.uploads == 0
+    assert {k for k, v in w.pola.items() if v.isChecked()} == {"name", "description", "images"}
+    monkeypatch.setattr(
+        "vexlab.gui.aktualizacja_paczki_allegro.potwierdz_aktualizacje",
+        lambda *args: QMessageBox.StandardButton.No,
+    )
+    w.zapisz()
+    assert not jobs and api.patches == 0
+
+
+def test_automatyczna_aktualizacja_bez_opisu_i_zdjec_zachowuje_ich_dane(dialog):
+    from dataclasses import replace
+
+    w, _, _ = dialog
+    offer, currency, quantity = w.dane[0]
+    w.dane = ((replace(offer, zdjecia=(), opis="", sekcje=()), currency, quantity),)
+    w.tryb_prosty = True
+    assert w._pola_pozycji(0, frozenset({"name", "images", "description"})) == {"name"}

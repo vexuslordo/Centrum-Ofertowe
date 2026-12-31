@@ -6,7 +6,7 @@ from html.parser import HTMLParser
 from threading import Event
 from typing import cast
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -98,6 +98,7 @@ class AktualizacjaPaczkiAllegro(QDialog):
         self.serwis, self.sesja, self.dane = serwis, sesja, dane
         self.uruchom, self.aktualne = uruchom, aktualne
         self.edycja = edycja
+        self.tryb_prosty = False
         self.trwa = False
         self.stop = Event()
         self.plany: dict[int, PlanAktualizacji] = {}
@@ -240,6 +241,46 @@ class AktualizacjaPaczkiAllegro(QDialog):
         self._odswiez_gotowosc()
         self.setWindowState(self.windowState() | Qt.WindowState.WindowMaximized)
 
+    def przygotuj_automatycznie(self) -> None:
+        """Automatyczne odczyty i podgląd; zapis nadal wymaga potwierdzenia."""
+        self.tryb_prosty = True
+        for key, checkbox in self.pola.items():
+            checkbox.setChecked(key in {"name", "description", "images"})
+        self.setWindowTitle("Aktualizacja istniejących ofert — sprawdź i zatwierdź")
+        self.podglad.setText("Odśwież podgląd zmian")
+        self.dopasuj.setText("Ponów dopasowanie po SKU")
+        instruction = QLabel(
+            "Automatycznie przygotujemy nowy tytuł, opis i zdjęcia z paczki. "
+            "Brak opisu lub zdjęć zachowa obecne dane. Cenę i ilość możesz dodać "
+            "zaznaczając je powyżej. Sprawdź podgląd i kliknij Zatwierdź aktualizację. "
+            "Przy kilku pasujących ofertach wybierz właściwe ID i odśwież podgląd."
+        )
+        instruction.setWordWrap(True)
+        layout = self.layout()
+        if layout is not None:
+            layout.addWidget(instruction)
+        missing = tuple(i for i in self.wybrane() if not self.ident(i))
+        if missing:
+            self.seria(
+                missing,
+                lambda row: self.serwis.kandydaci(self.sesja, self.dane[row][0], self.aktualne),
+                lambda row, value: self.ustaw_kandydatow(
+                    row, cast(tuple[IstniejacaOferta, ...], value)
+                ),
+                po_zakonczeniu=self.przygotuj,
+            )
+        else:
+            self.przygotuj()
+
+    def _pola_pozycji(self, row: int, fields: frozenset[str]) -> frozenset[str]:
+        if not self.tryb_prosty:
+            return fields
+        offer = self.dane[row][0]
+        return fields - (
+            ({"description"} if not offer.sekcje and not offer.opis.strip() else set())
+            | ({"images"} if not offer.zdjecia else set())
+        )
+
     def wynik(self, row: int, text: str) -> None:
         item = QTableWidgetItem(text.split("\n", 1)[0])
         item.setToolTip(text)
@@ -312,6 +353,8 @@ class AktualizacjaPaczkiAllegro(QDialog):
         rows: tuple[int, ...],
         task: Callable[[int], object],
         ok: Callable[[int, object], None],
+        *,
+        po_zakonczeniu: Callable[[], None] | None = None,
     ) -> None:
         if self.trwa or not rows:
             return
@@ -378,6 +421,8 @@ class AktualizacjaPaczkiAllegro(QDialog):
             if self.tabela.currentRow() not in self.plany and self.plany:
                 self.tabela.selectRow(min(self.plany))
             self.pokaz_roznice()
+            if po_zakonczeniu and self.aktualne() and not self.stop.is_set():
+                QTimer.singleShot(0, po_zakonczeniu)
 
         def failed(code: str, message: str) -> None:
             self.plany.clear()
@@ -451,7 +496,7 @@ class AktualizacjaPaczkiAllegro(QDialog):
                 self.sesja,
                 self.dane[row][0],
                 targets[row],
-                fields,
+                self._pola_pozycji(row, fields),
                 self.dane[row][1],
                 self.dane[row][2],
                 self.aktualne,
@@ -523,6 +568,13 @@ class AktualizacjaPaczkiAllegro(QDialog):
             return
         if len({self.plany[i].baza.ident for i in rows}) != len(rows):
             return
+        zakres = "\n".join(
+            f"• {self.plany[i].oferta.sku} → ID {self.plany[i].baza.ident}: "
+            + ", ".join(name for name, _, _ in self.plany[i].roznice)
+            for i in rows[:20]
+        )
+        if len(rows) > 20:
+            zakres += f"\n… oraz {len(rows) - 20} ofert z podglądu."
         if (
             potwierdz_aktualizacje(
                 self,
@@ -530,7 +582,7 @@ class AktualizacjaPaczkiAllegro(QDialog):
                 f"Konto: {self.sesja.konto.login} · {self.sesja.srodowisko.value}\n"
                 f"Do aktualizacji: {len(rows)} ofert. "
                 f"Pominięte z zaznaczenia: {len(self.wybrane()) - len(rows)}.\n"
-                "Zastąpimy wyłącznie pola z gotowego podglądu.\n"
+                "Zmienimy tylko wymienione dane:\n" + zakres + "\n\n"
                 "ID, produkt katalogowy, GPSR i status publikacji pozostaną bez zmian. "
                 "Wybrane zdjęcia zastąpią galerię. "
                 "Zdjęcia opisu zostaną przesłane do Allegro.\nKontynuować?",

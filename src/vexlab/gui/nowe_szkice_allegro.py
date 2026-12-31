@@ -783,6 +783,11 @@ class DialogNowychSzkicow(QDialog):
             self._przyciski()
 
         dialog.praca_zmieniona.connect(busy)
+        if any(self.duplikaty.get(i) for i in rows) or any(
+            i < len(self.wyniki) and self.wyniki[i].stan in {"Już na Allegro", "Opublikowane"}
+            for i in rows
+        ):
+            QTimer.singleShot(0, dialog.przygotuj_automatycznie)
         dialog.exec()
         dialog.deleteLater()
 
@@ -805,20 +810,7 @@ class DialogNowychSzkicow(QDialog):
         if not pending:
             return
         self._zapytane_duplikaty.update((i, keys[i]) for i in pending)
-        answer = QMessageBox.question(
-            self,
-            "Istniejące oferty Allegro",
-            f"Znaleziono istniejące oferty dla {len(pending)} pozycji paczki. "
-            "Czy chcesz przejść do aktualizacji ich danych i zdjęć?\n\n"
-            "Wybierzesz oferty i pola, zobaczysz podgląd i osobno zatwierdzisz zapis. "
-            "ID i status publikacji pozostaną zachowane. "
-            "Brak zdjęć w paczce zachowa obecną galerię.\n"
-            "Nie — pomiń aktualizację i pozostaw oferty bez zmian.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if answer == QMessageBox.StandardButton.Yes:
-            self._otworz_aktualizacje(pending)
+        self._otworz_aktualizacje(pending)
 
     def _menu_dzialan(self) -> None:
         self.aktualizacja_paczki_akcja.setEnabled(
