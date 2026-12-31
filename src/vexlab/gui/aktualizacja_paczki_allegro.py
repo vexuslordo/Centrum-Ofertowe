@@ -93,11 +93,13 @@ class AktualizacjaPaczkiAllegro(QDialog):
         aktualne: Callable[[], bool],
         zdjecia: PodgladZdjec | None = None,
         edycja: EdytujOfertyAllegro | None = None,
+        tylko_opublikowane: bool = False,
     ) -> None:
         super().__init__(parent)
         self.serwis, self.sesja, self.dane = serwis, sesja, dane
         self.uruchom, self.aktualne = uruchom, aktualne
         self.edycja = edycja
+        self.tylko_opublikowane = tylko_opublikowane
         self.tryb_prosty = False
         self.trwa = False
         self.stop = Event()
@@ -245,14 +247,21 @@ class AktualizacjaPaczkiAllegro(QDialog):
         """Automatyczne odczyty i podgląd; zapis nadal wymaga potwierdzenia."""
         self.tryb_prosty = True
         for key, checkbox in self.pola.items():
-            checkbox.setChecked(key in {"name", "description", "images"})
+            checkbox.setChecked(self.tylko_opublikowane or key in {"name", "description", "images"})
         self.setWindowTitle("Aktualizacja istniejących ofert — sprawdź i zatwierdź")
         self.podglad.setText("Odśwież podgląd zmian")
         self.dopasuj.setText("Ponów dopasowanie po SKU")
         instruction = QLabel(
-            "Automatycznie przygotujemy nowy tytuł, opis i zdjęcia z paczki. "
-            "Brak opisu lub zdjęć zachowa obecne dane. Cenę i ilość możesz dodać "
-            "zaznaczając je powyżej. Sprawdź podgląd i kliknij Zatwierdź aktualizację. "
+            (
+                "Tylko opublikowane oferty: tytuł, opis, zdjęcia, cena i ilość. "
+                "Ilość pochodzi z bieżących ustawień paczki. "
+                "Możesz odznaczyć pola, których nie chcesz zmieniać. "
+                if self.tylko_opublikowane
+                else "Automatycznie przygotujemy nowy tytuł, opis i zdjęcia z paczki. "
+                "Cenę i ilość możesz dodać zaznaczając je powyżej. "
+            )
+            + "Brak opisu, zdjęć lub ceny zachowa obecne dane. "
+            "Sprawdź podgląd i kliknij Zatwierdź aktualizację. "
             "Przy kilku pasujących ofertach wybierz właściwe ID i odśwież podgląd."
         )
         instruction.setWordWrap(True)
@@ -279,6 +288,7 @@ class AktualizacjaPaczkiAllegro(QDialog):
         return fields - (
             ({"description"} if not offer.sekcje and not offer.opis.strip() else set())
             | ({"images"} if not offer.zdjecia else set())
+            | ({"sellingMode"} if not offer.cena.strip() else set())
         )
 
     def wynik(self, row: int, text: str) -> None:
@@ -432,6 +442,8 @@ class AktualizacjaPaczkiAllegro(QDialog):
         self.uruchom(run, done, failed)
 
     def ustaw_kandydatow(self, row: int, items: tuple[IstniejacaOferta, ...]) -> None:
+        if self.tylko_opublikowane:
+            items = tuple(item for item in items if item.status == "ACTIVE")
         combo = self.cele[row]
         combo.blockSignals(True)
         combo.clear()
@@ -446,7 +458,14 @@ class AktualizacjaPaczkiAllegro(QDialog):
             next((i for i in range(combo.count()) if combo.itemData(i) == auto), -1)
         )
         combo.blockSignals(False)
-        self.wynik(row, "Dopasowano SKU" if auto else "Wybierz ofertę lub wpisz ID")
+        self.wynik(
+            row,
+            "Dopasowano SKU"
+            if auto
+            else "Brak opublikowanej oferty"
+            if self.tylko_opublikowane and not items
+            else "Wybierz ofertę lub wpisz ID",
+        )
 
     def dopasowanie(self) -> None:
         self.uniewaznij()
@@ -500,6 +519,7 @@ class AktualizacjaPaczkiAllegro(QDialog):
                 self.dane[row][1],
                 self.dane[row][2],
                 self.aktualne,
+                tylko_opublikowane=self.tylko_opublikowane,
             ),
             ok,
         )

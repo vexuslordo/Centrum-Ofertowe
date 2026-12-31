@@ -1023,3 +1023,5 @@ Nowsza prośba o automatyczną aktualizację wykrytych ofert: bez wstępnego pyt
 Po wyjaśnieniu dopisywania zdjęć katalogowych Allegro: istniejący produkt w nowym szkicu oraz zmiana produktu/EAN przekazują product.images=[] i własną główną galerię. Zachować kolejność paczki i własny opis. Definicja nowego produktu nadal wymaga zdjęć. Bez automatycznej zmiany opublikowanych ofert i bez paczki do osobnego polecenia. docs/AKTUALIZACJA_OFERT_Z_PACZKI.md.
 
 0.103.20: polecenie „robimy paczke” zatwierdza jedno zbiorcze wydanie wszystkich zmian po 0.103.19: wyniki/pomoc wysyłki, ręczne kategorie, stan duplikatów, automatyczny podgląd aktualizacji, galeria bez zdjęć katalogowych. docs/POPRAWKA_0_103_20.md. Bez automatycznych wydań po dalszych edycjach.
+
+Po wydaniu 0.103.20 właściciel zlecił osobny przycisk Zaktualizuj oferty: automatyczne dopasowanie i podgląd ACTIVE, tytuł/opis/zdjęcia/cena/ilość domyślnie zaznaczone, końcowa zgoda przed PATCH; braki zachowują dane, EAN/SKU osobno. Zachować ścisły zakres, wybór niejednoznacznych celów, świeży odczyt i rejestr. docs/AKTUALIZACJA_OFERT_Z_PACZKI.md. Bez nowej paczki do polecenia.

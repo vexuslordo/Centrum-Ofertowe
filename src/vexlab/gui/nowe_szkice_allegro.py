@@ -568,6 +568,12 @@ class DialogNowychSzkicow(QDialog):
         self.szczegoly_przycisk.clicked.connect(self.pokaz_szczegoly)
         self.szczegoly_przycisk.setEnabled(False)
         bottom.addWidget(self.szczegoly_przycisk)
+        self.aktualizuj_przycisk = QPushButton("Zaktualizuj oferty")
+        self.aktualizuj_przycisk.setToolTip(
+            "Dopasuj opublikowane oferty i przygotuj aktualizację danych oraz zdjęć z paczki."
+        )
+        self.aktualizuj_przycisk.clicked.connect(self.aktualizuj_opublikowane)
+        bottom.addWidget(self.aktualizuj_przycisk)
         bottom.addWidget(self.wynik_przycisk)
         self.wynik_przycisk.hide()
         bottom.addWidget(self.sprawdz_przycisk)
@@ -747,7 +753,18 @@ class DialogNowychSzkicow(QDialog):
             return
         self._otworz_aktualizacje(rows)
 
-    def _otworz_aktualizacje(self, rows: tuple[int, ...]) -> None:
+    def aktualizuj_opublikowane(self) -> None:
+        if self.aktualizacja_paczki is None or self.trwa or self.nieaktualny:
+            return
+        rows = self.wybrane() or tuple(
+            i for i in range(len(self.oferty)) if not self.tabela.isRowHidden(i)
+        )
+        if rows:
+            self._otworz_aktualizacje(rows, tylko_opublikowane=True)
+
+    def _otworz_aktualizacje(
+        self, rows: tuple[int, ...], *, tylko_opublikowane: bool = False
+    ) -> None:
         if self.aktualizacja_paczki is None or self.trwa or self.nieaktualny:
             return
         data = tuple(
@@ -767,6 +784,7 @@ class DialogNowychSzkicow(QDialog):
             lambda: not self.nieaktualny and not self.stop.is_set(),
             zdjecia=self.obrazy.serwis,
             edycja=self.edycja_paczki,
+            tylko_opublikowane=tylko_opublikowane,
         )
 
         for row, source in enumerate(rows):
@@ -783,9 +801,13 @@ class DialogNowychSzkicow(QDialog):
             self._przyciski()
 
         dialog.praca_zmieniona.connect(busy)
-        if any(self.duplikaty.get(i) for i in rows) or any(
-            i < len(self.wyniki) and self.wyniki[i].stan in {"Już na Allegro", "Opublikowane"}
-            for i in rows
+        if (
+            tylko_opublikowane
+            or any(self.duplikaty.get(i) for i in rows)
+            or any(
+                i < len(self.wyniki) and self.wyniki[i].stan in {"Już na Allegro", "Opublikowane"}
+                for i in rows
+            )
         ):
             QTimer.singleShot(0, dialog.przygotuj_automatycznie)
         dialog.exec()
@@ -1820,6 +1842,9 @@ class DialogNowychSzkicow(QDialog):
             b.setEnabled(not self.trwa and not self.nieaktualny)
         self.utworz_przycisk.setEnabled(
             not self.trwa and not self.nieaktualny and any(not p.bledy for p in self.plany)
+        )
+        self.aktualizuj_przycisk.setEnabled(
+            self.aktualizacja_paczki is not None and not self.trwa and not self.nieaktualny
         )
         self.eksport.setEnabled(not self.trwa and bool(self.wyniki))
         self.formularz.setEnabled(not self.trwa and not self.nieaktualny)

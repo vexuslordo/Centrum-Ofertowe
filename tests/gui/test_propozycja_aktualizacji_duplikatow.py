@@ -40,3 +40,16 @@ def test_niepewny_wynik_nie_proponuje_aktualizacji(osadzone, monkeypatch):
     w.wyniki = (WynikTworzenia(offers[0].sku, "Wymaga sprawdzenia", "", "123"),)
     monkeypatch.setattr(QMessageBox, "question", lambda *a: pytest.fail("Nie wolno pytać"))
     w._zaproponuj_aktualizacje((0,))
+
+
+def test_przycisk_aktualizacji_opublikowanych_uzywa_zaznaczonego_zakresu(osadzone, monkeypatch):
+    _, w, _, jobs, _ = osadzone
+    w.aktualizacja_paczki = object()
+    w.tabela.clearSelection()
+    w.tabela.selectRow(1)
+    calls = []
+    monkeypatch.setattr(w, "_otworz_aktualizacje", lambda rows, **kw: calls.append((rows, kw)))
+    w._przyciski()
+    w.aktualizuj_przycisk.click()
+    assert calls == [((1,), {"tylko_opublikowane": True})]
+    assert not jobs

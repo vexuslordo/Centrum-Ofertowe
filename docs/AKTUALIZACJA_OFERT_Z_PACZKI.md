@@ -97,3 +97,28 @@ sekcja o pustej tablicy `product.images`. Allegro ostrzega, że bez własnego op
 zdjęcia mogą zostać pobrane razem z opisem katalogowym; przygotowanie programu
 wymaga własnego opisu. Weryfikacja obejmuje żądanie, transport i kolejność galerii
 na syntetycznych danych, bez zapisu na rzeczywistym koncie.
+
+## Przycisk Zaktualizuj oferty
+
+Po nowszej prośbie właściciela osobny przycisk w pasku działań przygotowania
+oraz krok Produkty Allegro w konfiguratorze uruchamiają automatyczny podgląd
+aktualizacji opublikowanych ofert. Zakres: zaznaczone pozycje, a bez zaznaczenia
+widoczne pozycje paczki. Dopasowanie po SKU ignoruje wielkość liter; wybiera
+wyłącznie jednoznaczny ACTIVE. Szkic i zakończona oferta nie są automatycznym
+celem tej akcji. Ręczne ID także przechodzi kontrolę ACTIVE w przypadku użycia.
+Dwa aktywne dopasowania wymagają wyboru, dwa wiersze z jednym celem są blokowane.
+
+Domyślnie zaznaczone: tytuł, opis, zdjęcia, cena i ilość; każde pole można wyłączyć.
+Cena i ilość pochodzą z bieżących ustawień paczki (ilość może być wartością
+ustawioną przez użytkownika lub jego domyślną). Puste opis/zdjęcia/cena są
+pomijane. EAN i sygnatura nadal mają osobny formularz z odrębnymi kontrolami.
+Produkt katalogowy, GPSR, dostawa, ID i publikacja nie są nadpisywane przez tę
+akcję. Zapis po końcowym potwierdzeniu podglądu; brak automatycznego PATCH
+po samym otwarciu, zachowane rejestry i świeży odczyt przed zapisem.
+
+Bez nowej paczki do osobnego polecenia. Poprzedni tryb ręcznej aktualizacji
+pozostaje dostępny w menu i nadal obejmuje także szkice.
+
+Weryfikacja nowego przycisku: 49 testów aktualizacji i dopasowania, kontrole
+Ruff/formatowania, mypy, siedem kontraktów importów i diagnostyka zaliczone.
+Testy syntetyczne, bez zapisów na koncie Allegro.

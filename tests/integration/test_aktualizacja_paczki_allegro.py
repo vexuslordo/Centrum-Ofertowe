@@ -314,3 +314,20 @@ def test_podglad_wizualny_uzywa_obecnych_i_nowych_danych(aktualizacja):
     assert plan.podglad(True).tytul == plan.oferta.tytul
     assert plan.podglad(True).zdjecia == plan.podglad(False).zdjecia
     assert plan.podglad(True).sekcje == plan.podglad(False).sekcje
+
+
+def test_tryb_opublikowanych_blokuje_szkic_nawet_po_recznym_wpisaniu_id(aktualizacja):
+    service, api, _, session, offer, _ = aktualizacja
+    api.current = replace(api.current, status="INACTIVE")
+    with pytest.raises(BladAllegro, match="nie jest opublikowana"):
+        service.przygotuj(
+            session,
+            offer,
+            "123",
+            frozenset({"name"}),
+            "PLN",
+            7,
+            lambda: True,
+            tylko_opublikowane=True,
+        )
+    assert api.patches == api.uploads == 0

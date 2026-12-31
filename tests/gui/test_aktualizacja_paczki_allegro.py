@@ -335,3 +335,42 @@ def test_automatyczna_aktualizacja_bez_opisu_i_zdjec_zachowuje_ich_dane(dialog):
     w.dane = ((replace(offer, zdjecia=(), opis="", sekcje=()), currency, quantity),)
     w.tryb_prosty = True
     assert w._pola_pozycji(0, frozenset({"name", "images", "description"})) == {"name"}
+
+
+def test_aktualizacja_opublikowanych_automatycznie_przygotowuje_wszystkie_pola(dialog, qtbot):
+    from vexlab.przypadki_uzycia.duplikaty_allegro import IstniejacaOferta
+
+    w, jobs, api = dialog
+    w.tylko_opublikowane = True
+    offer = w.dane[0][0]
+    api.matches = (
+        IstniejacaOferta("999", offer.tytul, offer.sku, "INACTIVE"),
+        IstniejacaOferta("123", offer.tytul, offer.sku, "ACTIVE"),
+    )
+    w.przygotuj_automatycznie()
+    wykonaj(jobs)
+    qtbot.waitUntil(lambda: len(jobs) == 1)
+    wykonaj(jobs)
+    assert w.ident(0) == "123"
+    assert w.cele[0].count() == 1
+    assert set(w.plany[0].wybrane) == {"name", "description", "images", "sellingMode", "stock"}
+    assert w.zapisz_przycisk.isEnabled()
+    assert api.patches == api.uploads == 0
+
+
+def test_aktualizacja_opublikowanych_nie_wybiera_pierwszego_z_dwoch_celow(dialog):
+    from vexlab.przypadki_uzycia.duplikaty_allegro import IstniejacaOferta
+
+    w, jobs, api = dialog
+    w.tylko_opublikowane = True
+    offer = w.dane[0][0]
+    w.ustaw_kandydatow(
+        0,
+        (
+            IstniejacaOferta("123", offer.tytul, offer.sku, "ACTIVE"),
+            IstniejacaOferta("456", offer.tytul, offer.sku, "ACTIVE"),
+        ),
+    )
+    assert not w.ident(0)
+    w.przygotuj()
+    assert not jobs and not w.plany and api.patches == 0

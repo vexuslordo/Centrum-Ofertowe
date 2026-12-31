@@ -7,7 +7,11 @@ from decimal import Decimal, InvalidOperation
 from typing import Protocol, cast
 
 from vexlab.przypadki_uzycia.allegro import BladAllegro, CzasMonotoniczny, SesjaAllegro
-from vexlab.przypadki_uzycia.duplikaty_allegro import IstniejacaOferta, SprawdzDuplikatyAllegro
+from vexlab.przypadki_uzycia.duplikaty_allegro import (
+    IstniejacaOferta,
+    SprawdzDuplikatyAllegro,
+    nazwa,
+)
 from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro, skrot
 from vexlab.przypadki_uzycia.nowe_szkice_allegro import NoweSzkiceAllegro, adres_zdjecia
 from vexlab.przypadki_uzycia.paczki_ofert import ElementPodgladu, OfertaPodglad
@@ -124,7 +128,7 @@ class AktualizujPaczkeAllegro:
         exact = [
             x.ident
             for x in items
-            if x.sku.strip() == oferta.sku.strip() and x.status in {"ACTIVE", "INACTIVE"}
+            if nazwa(x.sku) == nazwa(oferta.sku) and x.status in {"ACTIVE", "INACTIVE"}
         ]
         return exact[0] if len(set(exact)) == 1 else ""
 
@@ -137,6 +141,8 @@ class AktualizujPaczkeAllegro:
         waluta: str,
         ilosc: int,
         aktualne: Callable[[], bool],
+        *,
+        tylko_opublikowane: bool = False,
     ) -> PlanAktualizacji:
         account = self.kontekst(s, aktualne)
         if not wybrane or not wybrane <= POLA.keys():
@@ -150,6 +156,8 @@ class AktualizujPaczkeAllegro:
             or base.status not in {"ACTIVE", "INACTIVE"}
         ):
             raise BladAllegro("KONTO", "Oferta nie jest aktywna lub szkicem na wybranym koncie.")
+        if tylko_opublikowane and base.status != "ACTIVE":
+            raise BladAllegro("STATUS", "Pominięto: oferta nie jest opublikowana na Allegro.")
         old = json.loads(base.dane)
         fields: dict[str, object] = {}
         if "name" in wybrane:

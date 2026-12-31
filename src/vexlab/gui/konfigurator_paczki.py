@@ -250,7 +250,7 @@ class KonfiguratorPaczki(QWidget):
         products.addWidget(self.automatycznie)
         self._akcja(products, "produkt", "Wybierz produkt z katalogu dla jednej pozycji…")
         self._akcja(products, "nowy", "Wybierz kategorię nowego produktu…")
-        self._akcja(products, "aktualizuj", "Aktualizuj istniejące oferty z paczki…")
+        self._akcja(products, "aktualizuj", "Zaktualizuj oferty")
         parameters = self._karta(
             2,
             "Parametry i EAN",
@@ -389,7 +389,7 @@ class KonfiguratorPaczki(QWidget):
             return
         actions: dict[str, Callable[[], None]] = {
             "produkt": d.wybierz_produkt,
-            "aktualizuj": d.aktualizuj_z_paczki,
+            "aktualizuj": d.aktualizuj_opublikowane,
             "nowy": d.nowy_produkt,
             "parametry": lambda: d.uzupelnij(True),
             "parametr_jeden": d.uzupelnij,
