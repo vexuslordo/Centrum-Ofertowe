@@ -69,6 +69,7 @@ def main() -> int:
             "docs/INTUICYJNA_OBSLUGA_WYNIKOW.md",
             "src/vexlab/gui/podsumowanie_wysylki.py",
             "src/vexlab/gui/wynik_wysylki_ui.py",
+            "docs/POPRAWKA_0_103_20.md",
             "docs/POPRAWKA_0_103_19.md",
             "docs/adr/ADR-137-domyslne-ofert.md",
             "src/vexlab/przypadki_uzycia/domyslne_ofert.py",

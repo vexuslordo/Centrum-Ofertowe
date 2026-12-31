@@ -1021,3 +1021,5 @@ Nowsze polecenie właściciela po HTTP429: usunąć automatyczne dobieranie kate
 Nowsza prośba o automatyczną aktualizację wykrytych ofert: bez wstępnego pytania o przejście, od razu automatyczne dopasowanie i podgląd tytułu/opisu/zdjęć; końcowa zgoda przed PATCH z listą SKU/ID/pól. Braki opisu/zdjęć zachowują dane, cena/ilość opt-in. Niejednoznaczny cel wymaga wyboru. Zachować rejestry i blokady. docs/AKTUALIZACJA_OFERT_Z_PACZKI.md. Bez paczki do osobnego polecenia.
 
 Po wyjaśnieniu dopisywania zdjęć katalogowych Allegro: istniejący produkt w nowym szkicu oraz zmiana produktu/EAN przekazują product.images=[] i własną główną galerię. Zachować kolejność paczki i własny opis. Definicja nowego produktu nadal wymaga zdjęć. Bez automatycznej zmiany opublikowanych ofert i bez paczki do osobnego polecenia. docs/AKTUALIZACJA_OFERT_Z_PACZKI.md.
+
+0.103.20: polecenie „robimy paczke” zatwierdza jedno zbiorcze wydanie wszystkich zmian po 0.103.19: wyniki/pomoc wysyłki, ręczne kategorie, stan duplikatów, automatyczny podgląd aktualizacji, galeria bez zdjęć katalogowych. docs/POPRAWKA_0_103_20.md. Bez automatycznych wydań po dalszych edycjach.

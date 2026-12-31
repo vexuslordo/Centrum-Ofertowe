@@ -244,8 +244,7 @@ class KonfiguratorPaczki(QWidget):
         )
         self.automatycznie = QCheckBox("Dopasuj istniejący produkt po EAN")
         self.automatycznie.setToolTip(
-            "Dopasowanie produktu z katalogu po EAN. "
-            "Kategorie nowych produktów wybierasz ręcznie."
+            "Dopasowanie produktu z katalogu po EAN. Kategorie nowych produktów wybierasz ręcznie."
         )
         self.automatycznie.toggled.connect(lambda: self._zmien_pole("automatycznie"))
         products.addWidget(self.automatycznie)
