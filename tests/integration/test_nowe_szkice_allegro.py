@@ -20,7 +20,7 @@ def test_utworzenie_inactive_z_przeslanymi_zdjeciami_i_deduplikacja_po_restarcie
     assert w.stan == "Utworzono szkic" and w.ident == "12345678"
     d = next(iter(api.wyniki.values()))
     assert d["publication"] == {"status": "INACTIVE", "republish": False}
-    assert d["productSet"] == [{"product": {"id": api.produkt.id}}]
+    assert d["productSet"] == [{"product": {"id": api.produkt.id, "images": []}}]
     assert d["images"] == [d["description"]["sections"][0]["items"][1]["url"]]
     assert d["images"][0].startswith("https://a.allegroimg.com/")
     drugi = NoweSzkiceAllegro(api, RejestrTworzeniaJSON(repo.katalog), api)
@@ -412,7 +412,8 @@ def test_swiezy_preflight_blokuje_zmiane_wymagan_przed_zdjeciami(nowe_szkice_fix
 
 
 @pytest.mark.parametrize("upload", [False, True])
-def test_transport_dopuszcza_prawidlowy_szkic_i_upload(monkeypatch, upload):
+@pytest.mark.parametrize("wlasne_zdjecia", [False, True])
+def test_transport_dopuszcza_prawidlowy_szkic_i_upload(monkeypatch, upload, wlasne_zdjecia):
     from vexlab.adaptery import allegro_http
 
     calls = []
@@ -445,6 +446,8 @@ def test_transport_dopuszcza_prawidlowy_szkic_i_upload(monkeypatch, upload):
             "publication": {"status": "INACTIVE", "republish": False},
             "productSet": [{"product": {"id": "c9e39cae-9cb6-11e9-a2a3-2a2ae2dbcce4"}}],
         }
+    if not upload and wlasne_zdjecia:
+        d["productSet"][0]["product"]["images"] = []
     assert allegro_http.HTTPSAllegro().wyslij("POST", url, {}, json.dumps(d).encode()).status == 201
     assert len(calls) == 1 and calls[0].get_method() == "POST"
 
@@ -604,3 +607,52 @@ def test_aktywna_oferta_ma_status_opublikowane_bez_ponownego_post(request, fixtu
     with pytest.raises(BladAllegro):
         service.sprawdz(session, plan)
     assert api.calls.count("POST") == 1
+
+
+def test_wlasna_galeria_z_banerami_na_koncu_bez_dodawania_zdjec_katalogu(nowe_szkice_fixture):
+    serwis, api, _, session, offer, settings = nowe_szkice_fixture
+    images = (
+        offer.zdjecia[0],
+        "https://example.test/produkt2.jpg",
+        "https://example.test/banner1.jpg",
+        "https://example.test/banner2.jpg",
+    )
+    offer = replace(offer, zdjecia=images)
+    uploaded = {}
+    original = api.wyslij_zdjecie
+
+    def upload(session, url):
+        uploaded[url] = original(session, url)
+        return uploaded[url]
+
+    api.wyslij_zdjecie = upload
+    plan = serwis.przygotuj(session, offer, settings)
+    assert not plan.bledy
+    serwis.utworz(session, plan, lambda: False)
+    data = next(iter(api.wyniki.values()))
+    assert data["productSet"][0]["product"] == {"id": api.produkt.id, "images": []}
+    assert data["images"] == [uploaded[url] for url in images]
+    # Sprawdzamy kolejność faktycznie wysłanych odpowiedników adresów źródłowych.
+    assert data["images"][0] == data["description"]["sections"][0]["items"][1]["url"]
+
+
+@pytest.mark.parametrize("images", [None, {}, ["https://example.test/catalog.jpg"]])
+def test_transport_nie_rozszerza_zgody_na_wlasne_zdjecia_katalogu(monkeypatch, images):
+    from vexlab.adaptery import allegro_http
+
+    monkeypatch.setattr(allegro_http, "build_opener", lambda *a: pytest.fail("Sieć zabroniona"))
+    data = {
+        "publication": {"status": "INACTIVE", "republish": False},
+        "productSet": [
+            {
+                "product": {
+                    "id": "c9e39cae-9cb6-11e9-a2a3-2a2ae2dbcce4",
+                    "images": images,
+                }
+            }
+        ],
+    }
+    with pytest.raises(BladAllegro):
+        allegro_http.HTTPSAllegro().wyslij(
+            "POST", "https://api.allegro.pl/sale/product-offers", {}, json.dumps(data).encode()
+        )

@@ -76,3 +76,24 @@ ręcznej aktualizacji z menu. Bez migracji i zależności, bez nowej paczki.
 
 Sprawdzenie: 45 testów GUI/integracyjnych aktualizacji i propozycji, Ruff, mypy,
 siedem kontraktów importów. Testy wyłącznie na syntetycznych danych bez Allegro.
+
+## Galeria bez zdjęć dopisywanych z katalogu
+
+Oferty tworzone z istniejącego produktu przekazują teraz
+`productSet[0].product.images: []` oraz własną uporządkowaną galerię w głównym
+`images`. Dotyczy też produktu dopasowanego po EAN. Taką samą pustą listę
+przekazujemy przy zmianie produktu/EAN istniejącej oferty, zachowując jej
+własne zdjęcia i opis. Transport dopuszcza wyłącznie pustą listę dla referencji
+produktu; nie rozszerzono go o dowolne zmiany katalogu.
+
+Jawna definicja nowego produktu nadal wymaga własnych zdjęć produktu; nie
+zastępujemy ich pustą listą. Aktualizacja samej galerii z paczki nadal wykonuje
+PATCH własnego `images`, bez zmiany produktu. Nie zmieniono kolejności obrazów
+ani sekcji ZIP, nie rozpoznajemy banerów po nazwie marki. Już wystawione galerie
+nie zmienią się bez zatwierdzonej aktualizacji.
+
+Źródło: [Allegro — własne zdjęcia i opis oferty](https://developer.allegro.pl/tutorials/jak-jednym-requestem-wystawic-oferte-powiazana-z-produktem-D7Kj9gw4xFA#wlasne-zdjecia-i-opis-oferty),
+sekcja o pustej tablicy `product.images`. Allegro ostrzega, że bez własnego opisu
+zdjęcia mogą zostać pobrane razem z opisem katalogowym; przygotowanie programu
+wymaga własnego opisu. Weryfikacja obejmuje żądanie, transport i kolejność galerii
+na syntetycznych danych, bez zapisu na rzeczywistym koncie.

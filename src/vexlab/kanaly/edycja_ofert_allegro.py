@@ -163,7 +163,7 @@ class EdycjaOfertAPI(NoweSzkiceAPI):
             product = rows[0]["product"]
             parameters = [p for p in parametry(product) if p.get("id") != GTIN]
             parameters.append({"id": GTIN, "values": [z.ean]})
-            rows[0]["product"] = {"id": z.produkt, "parameters": parameters}
+            rows[0]["product"] = {"id": z.produkt, "parameters": parameters, "images": []}
             # Odpowiedź GPSR może zawierać rozwinięte dane zamiast referencji requestu.
             person = rows[0].get("responsiblePerson")
             if isinstance(person, dict):

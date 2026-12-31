@@ -150,7 +150,12 @@ def _edycja_oferty(pola: object) -> bool:
     }:
         return False
     product = row.get("product")
-    if not isinstance(product, dict) or set(product) != {"id", "parameters"}:
+    if not isinstance(product, dict) or set(product) not in (
+        {"id", "parameters"},
+        {"id", "parameters", "images"},
+    ):
+        return False
+    if "images" in product and product["images"] != []:
         return False
     try:
         UUID(product["id"])
@@ -340,8 +345,11 @@ class HTTPSAllegro:
                     _sprzedaz(pola)
 
                     produkt = produkty[0]["product"]
-                    if set(produkt) == {"id"}:
+                    if set(produkt) in ({"id"}, {"id", "images"}):
                         UUID(produkt["id"])
+                        # Pusta lista wyłącza dokładanie zdjęć produktu do galerii oferty.
+                        if "images" in produkt and produkt["images"] != []:
+                            raise ValueError("zdjęcia katalogowe")
                     elif set(produkt) == {"name", "category", "parameters", "images"}:
                         if (
                             not isinstance(produkt["name"], str)

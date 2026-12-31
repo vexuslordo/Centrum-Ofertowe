@@ -586,7 +586,7 @@ class NoweSzkiceAllegro:
             raise BladAllegro("PLAN", "Brak wybranego produktu Allegro.")
         dane: dict[str, object] = {
             "name": o.tytul,
-            "productSet": [{"product": {"id": p.produkt.id}}],
+            "productSet": [{"product": {"id": p.produkt.id, "images": []}}],
             "category": {"id": p.produkt.kategoria},
             "parameters": self._parametry(p.produkt, u),
             "stock": {"available": u.ilosc, "unit": "UNIT"},

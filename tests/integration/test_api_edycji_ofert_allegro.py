@@ -100,6 +100,7 @@ def test_ean_zmienia_istniejacy_produkt_zachowujac_gpsr_tresc_i_cene(tmp_path, n
     patch = next(json.loads(c[2]) for c in t.calls if c[0] == "PATCH")
     assert set(patch) == {"productSet", "name", "description", "images"}
     assert patch["productSet"][0]["product"]["id"] == P2
+    assert patch["productSet"][0]["product"]["images"] == []
     assert t.offer["sellingMode"] == raw()["sellingMode"]
     assert t.offer["publication"] == raw()["publication"]
     assert t.offer["description"] == raw()["description"]
