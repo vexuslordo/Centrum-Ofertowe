@@ -35,6 +35,13 @@ def stan_wysylki(w: WynikTworzenia) -> StanWysylkiUI:
             "zapisane" if w.ident else "sprawdz",
             "zielony" if w.ident else "zloty",
         )
+    if w.stan == "Już na Allegro" and w.ident:
+        labels = {
+            "INACTIVE": "Szkic na Allegro",
+            "ENDED": "Zakończona",
+            "ACTIVATING": "W trakcie publikacji",
+        }
+        return StanWysylkiUI(labels.get(w.publikacja, "Już na Allegro"), "istniejace", "zielony")
     if w.ident or w.stan == "Już na Allegro":
         return StanWysylkiUI("Już na Allegro", "istniejace", "zielony")
     if w.stan == "Wstrzymano" or powod_wstrzymania(w):

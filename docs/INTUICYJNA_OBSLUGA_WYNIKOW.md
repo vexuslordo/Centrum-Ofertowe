@@ -60,3 +60,12 @@ nie zastępuje wyboru rodzaju sprzedaży. Raport ma przycisk otwierający właś
 formularz dla jednej pozycji; zapisane/niepewne wyniki pozostają chronione.
 Wartości podatkowe nadal wybiera użytkownik. Brak zmian walidacji lub zapisów API.
 Weryfikacja: 71 testów pomocy/raportu/przepływu wysyłki, Ruff, mypy i 7 kontraktów importów.
+
+Wykryte duplikaty mają wspólną prezentację w ręcznej kontroli i serii wysyłki.
+Potwierdzony ACTIVE: Opublikowane; INACTIVE: Szkic na Allegro; ENDED: Zakończona;
+ACTIVATING: W trakcie publikacji. Nie nazywamy szkicu gotowym bez walidacji.
+Przy wielu wynikach aktywny ma pierwszeństwo, a jego ID odpowiada pokazanemu
+statusowi. Wszystkie dopasowania pozostają w szczegółach, wybór celu aktualizacji
+nadal wymaga potwierdzenia. Wynik nieznany pozostaje odrębny. Pole publikacja
+jest odczytową informacją wyniku w RAM; bez migracji i zmiany rejestru zapisów.
+Weryfikacja: 53 testy wyników, duplikatów, propozycji aktualizacji i serii.

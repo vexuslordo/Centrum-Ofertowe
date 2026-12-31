@@ -169,3 +169,34 @@ def test_ukryty_zakres_nie_zamienia_kontynuacji_w_wysylke_calej_paczki(osadzone)
     assert len(jobs) == before and not d.trwa
     assert "Wyłącz filtry" in d.info.text()
     assert "POST" not in api.calls
+
+
+@pytest.mark.parametrize(
+    "publication,label",
+    [
+        ("ACTIVE", "Opublikowane"),
+        ("INACTIVE", "Szkic na Allegro"),
+        ("ENDED", "Zakończona"),
+        ("ACTIVATING", "W trakcie publikacji"),
+    ],
+)
+def test_wykryty_dubel_pokazuje_odczytany_stan_publikacji(publication, label):
+    from vexlab.gui.wynik_wysylki_ui import stan_wysylki
+    from vexlab.przypadki_uzycia.duplikaty_allegro import IstniejacaOferta, wynik_duplikatow
+
+    result = wynik_duplikatow("SKU", (IstniejacaOferta("123", "Produkt", "SKU", publication),))
+    assert stan_wysylki(result).tekst == label
+    assert stan_wysylki(result).grupa == "istniejace"
+
+
+def test_aktywny_dubel_ma_id_aktywnej_oferty():
+    from vexlab.przypadki_uzycia.duplikaty_allegro import IstniejacaOferta, wynik_duplikatow
+
+    result = wynik_duplikatow(
+        "SKU",
+        (
+            IstniejacaOferta("111", "Produkt", "SKU", "INACTIVE"),
+            IstniejacaOferta("222", "Produkt", "SKU", "ACTIVE"),
+        ),
+    )
+    assert result.stan == "Opublikowane" and result.ident == "222"

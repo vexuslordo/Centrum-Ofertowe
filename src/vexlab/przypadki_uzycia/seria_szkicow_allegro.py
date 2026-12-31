@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from vexlab.przypadki_uzycia.allegro import BladAllegro, SesjaAllegro
 from vexlab.przypadki_uzycia.automatyczny_dobor_szkicu import AutomatycznyDoborSzkicu
 from vexlab.przypadki_uzycia.bledy import BladScenariuszaKatalogu
-from vexlab.przypadki_uzycia.duplikaty_allegro import SprawdzDuplikatyAllegro, opis_duplikatow
+from vexlab.przypadki_uzycia.duplikaty_allegro import SprawdzDuplikatyAllegro, wynik_duplikatow
 from vexlab.przypadki_uzycia.katalog_uzytkownika import KatalogUzytkownika
 from vexlab.przypadki_uzycia.nowe_szkice_allegro import (
     USTAWIENIA_DO_SPRAWDZENIA,
@@ -127,9 +127,7 @@ class WyslijSerieSzkicow:
         ):
             items = self.duplikaty.sprawdz(z.sesja, (p.oferta,))[0]
             if items:
-                return WynikTworzenia(
-                    p.oferta.sku, "Już na Allegro", opis_duplikatow(items), items[0].ident
-                )
+                return wynik_duplikatow(p.oferta.sku, items)
         dobor = AutomatycznyDoborSzkicu(self.serwis)
 
         def aktualizuj(plan: PlanNowegoSzkicu) -> None:

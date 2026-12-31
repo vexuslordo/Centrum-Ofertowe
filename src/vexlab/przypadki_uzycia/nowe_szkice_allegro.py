@@ -147,6 +147,7 @@ class WynikTworzenia:
     komunikat: str
     ident: str = ""
     odczytany_szkic: bool = False
+    publikacja: str = ""
 
 
 class NiezgodneDaneSzkicu(BladAllegro):

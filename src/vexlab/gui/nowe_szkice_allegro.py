@@ -75,7 +75,7 @@ from vexlab.przypadki_uzycia.domyslne_ofert import DomyslneOfert, sprawdz_domysl
 from vexlab.przypadki_uzycia.duplikaty_allegro import (
     IstniejacaOferta,
     SprawdzDuplikatyAllegro,
-    opis_duplikatow,
+    wynik_duplikatow,
 )
 from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro
 from vexlab.przypadki_uzycia.edycja_paczki_allegro import uzupelnij_puste_parametry, zmien_parametry
@@ -797,7 +797,7 @@ class DialogNowychSzkicow(QDialog):
             if self.duplikaty.get(i)
             or (
                 i < len(self.wyniki)
-                and self.wyniki[i].stan == "Już na Allegro"
+                and self.wyniki[i].stan in {"Już na Allegro", "Opublikowane"}
                 and self.wyniki[i].ident
             )
         }
@@ -2994,14 +2994,7 @@ class DialogNowychSzkicow(QDialog):
             )
             for row, items in zip(rows, matches, strict=True):
                 if items:
-                    wyniki[row] = WynikTworzenia(
-                        self.oferty[row].sku,
-                        "Opublikowane"
-                        if any(x.status == "ACTIVE" for x in items)
-                        else "Już na Allegro",
-                        opis_duplikatow(items),
-                        items[0].ident,
-                    )
+                    wyniki[row] = wynik_duplikatow(self.oferty[row].sku, items)
                 elif wyniki[row].stan == "Już na Allegro":
                     p = self.plany[row] if row < len(self.plany) else None
                     wyniki[row] = WynikTworzenia(

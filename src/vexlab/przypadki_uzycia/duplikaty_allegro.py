@@ -2,10 +2,13 @@
 
 import unicodedata
 from dataclasses import dataclass
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from vexlab.przypadki_uzycia.allegro import BladAllegro, SesjaAllegro
 from vexlab.przypadki_uzycia.paczki_ofert import OfertaPodglad
+
+if TYPE_CHECKING:
+    from vexlab.przypadki_uzycia.nowe_szkice_allegro import WynikTworzenia
 
 
 @dataclass(frozen=True)
@@ -78,4 +81,20 @@ def opis_duplikatow(items: tuple[IstniejacaOferta, ...]) -> str:
     }
     return "; ".join(
         f"ID {p.ident} • {statuses.get(p.status, p.status)} • {p.powod} • {p.tytul}" for p in items
+    )
+
+
+def wynik_duplikatow(sku: str, items: tuple[IstniejacaOferta, ...]) -> "WynikTworzenia":
+    """Publikacja pochodzi z odczytu konta, a ID wskazuje tę samą ofertę."""
+    from vexlab.przypadki_uzycia.nowe_szkice_allegro import WynikTworzenia
+
+    if not items:
+        raise ValueError("Brak istniejących ofert")
+    selected = next((item for item in items if item.status == "ACTIVE"), items[0])
+    return WynikTworzenia(
+        sku,
+        "Opublikowane" if selected.status == "ACTIVE" else "Już na Allegro",
+        opis_duplikatow(items),
+        selected.ident,
+        publikacja=selected.status,
     )
