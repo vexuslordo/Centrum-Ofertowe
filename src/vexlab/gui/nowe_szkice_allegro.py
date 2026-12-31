@@ -1639,6 +1639,10 @@ class DialogNowychSzkicow(QDialog):
             if self._wybierz_wiersze_wyniku(rows):
                 QTimer.singleShot(0, self.sprawdz_blokade)
 
+        def popraw(row: int, akcja: str) -> None:
+            if self._wybierz_wiersze_wyniku((row,)):
+                QTimer.singleShot(0, lambda: self._akcja_pomocy(akcja))
+
         dialog = SzczegolyWysylki(
             self,
             self.wyniki,
@@ -1646,6 +1650,7 @@ class DialogNowychSzkicow(QDialog):
             przejdz,
             ponow,
             bool(self.plany) and not self.trwa and not self.nieaktualny,
+            popraw=popraw,
             sprawdz=self.sprawdz_z_raportu,
             do_sprawdzenia=self._odczytywalne_wyniki(),
             zakres=frozenset(zakres) if zakres is not None else None,

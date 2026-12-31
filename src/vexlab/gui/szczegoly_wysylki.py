@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from vexlab.gui.pomoc_wysylki_allegro import pomoc_wysylki
+from vexlab.gui.pomoc_wysylki_allegro import AKCJE_BEZPOSREDNIE, pomoc_wysylki
 from vexlab.gui.prezentacja_wysylki import STANY_DO_SPRAWDZENIA
 from vexlab.gui.producenci import Uruchom
 from vexlab.przypadki_uzycia.nowe_szkice_allegro import WynikTworzenia
@@ -45,6 +45,7 @@ class SzczegolyWysylki(QDialog):
         ponow: Callable[[tuple[int, ...]], None],
         mozna_ponowic: bool,
         *,
+        popraw: Callable[[int, str], None] | None = None,
         sprawdz: Callable[[tuple[int, ...]], None] | None = None,
         do_sprawdzenia: frozenset[int] = frozenset(),
         zakres: frozenset[int] | None = None,
@@ -59,6 +60,7 @@ class SzczegolyWysylki(QDialog):
         self.raport_csv, self.kontekst_raportu, self.uruchom = raport_csv, kontekst_raportu, uruchom
         self._eksport_trwa = False
         self._przejdz, self._ponow = przejdz, ponow
+        self._popraw = popraw
         self._mozna_ponowic = mozna_ponowic
         self._sprawdz, self.do_sprawdzenia = sprawdz, do_sprawdzenia
         self.widoczne: list[int] = []
@@ -89,13 +91,22 @@ class SzczegolyWysylki(QDialog):
         self.kopiuj_id = QPushButton("Kopiuj ID Allegro")
         self.kopiuj = QPushButton("Kopiuj szczegóły")
         self.przejdz = QPushButton("Przejdź do pozycji")
+        self.popraw = QPushButton("Popraw wskazane pole…")
+        self.popraw.clicked.connect(self._popraw_wiersz)
         self.zaznacz = QPushButton("Zaznacz widoczne")
         self.eksport_csv = QPushButton("Eksportuj CSV…")
         self.eksport_csv.setToolTip(
             "Zapisz wyłącznie zaznaczone widoczne wyniki do nowego pliku CSV."
         )
         self.eksport_csv.clicked.connect(self._eksportuj_csv)
-        for control in (self.kopiuj_id, self.kopiuj, self.eksport_csv, self.przejdz, self.zaznacz):
+        for control in (
+            self.kopiuj_id,
+            self.kopiuj,
+            self.eksport_csv,
+            self.przejdz,
+            self.popraw,
+            self.zaznacz,
+        ):
             actions.addWidget(control)
         actions.addStretch()
         box.addLayout(actions)
@@ -214,6 +225,17 @@ class SzczegolyWysylki(QDialog):
         self.informacja.clear()
         self._wybor()
 
+    def _popraw_wiersz(self) -> None:
+        indices = self.wybrane()
+        if len(indices) != 1 or self._popraw is None or self._eksport_trwa:
+            return
+        index = indices[0]
+        help = pomoc_wysylki(self.wyniki[index])
+        if help.akcja not in AKCJE_BEZPOSREDNIE:
+            return
+        self.accept()
+        self._popraw(index, help.akcja)
+
     def _tekst(self, index: int) -> str:
         w = self.wyniki[index]
         return (
@@ -238,6 +260,14 @@ class SzczegolyWysylki(QDialog):
         self.kopiuj.setEnabled(idle and bool(indices))
         self.kopiuj_id.setEnabled(idle and any(self._id(i) for i in indices))
         self.przejdz.setEnabled(idle and len(indices) == 1)
+        help = pomoc_wysylki(self.wyniki[indices[0]]) if len(indices) == 1 else None
+        self.popraw.setText(help.przycisk if help and help.przycisk else "Popraw wskazane pole…")
+        self.popraw.setEnabled(
+            idle
+            and self._popraw is not None
+            and help is not None
+            and help.akcja in AKCJE_BEZPOSREDNIE
+        )
         self.ponow.setEnabled(idle and bool(indices) and self._mozna_ponowic)
         self.eksport_csv.setEnabled(
             idle

@@ -301,3 +301,13 @@ def test_blad_producenta_otwiera_gpsr_i_ustawia_fokus(
     monkeypatch.setattr(DaneSprzedazyAllegro, "exec", inspect)
     w._akcja_pomocy("gpsr")
     assert seen == [0] and "POST" not in nowe_szkice_fixture[1].calls
+
+
+@pytest.mark.parametrize("stan", ["Do poprawy", "Odrzucono"])
+def test_rodzaj_sprzedazy_wskazuje_konkretne_pole_vat(stan):
+    help = pomoc_wysylki(WynikTworzenia("SKU", stan, "Wybierz rodzaj sprzedaży z listy Allegro."))
+    assert help.akcja == "vat"
+    assert "VAT według krajów" in help.kroki
+    assert "Rodzaj sprzedaży i zwolnienia" in help.kroki
+    assert "23%" in help.kroki
+    assert "Pełny powód znajduje się powyżej" not in help.kroki

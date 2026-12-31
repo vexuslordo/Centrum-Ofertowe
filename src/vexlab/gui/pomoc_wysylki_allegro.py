@@ -170,6 +170,20 @@ def pomoc_wysylki(w: WynikTworzenia) -> PomocWysylki:
             "polaczenie",
             "Sprawdź połączenie",
         )
+    if stan in {"Do poprawy", "Odrzucono"} and "rodzaj sprzedaży" in powod.casefold():
+        return PomocWysylki(
+            "Uzupełnij rodzaj sprzedaży w ustawieniach VAT",
+            powod,
+            "Nie wybrano prawidłowej wartości pola „Rodzaj sprzedaży”. "
+            "Otwórz „VAT według krajów” → „Rodzaj sprzedaży i zwolnienia” "
+            "i wybierz rodzaj sprzedaży z listy Allegro dla tej kategorii. "
+            "Sama stawka VAT (np. 23%) nie uzupełnia tego pola. "
+            "Zapisz ustawienia i kliknij „Sprawdź paczkę”. "
+            "Dla wielu ofert zaznacz produkty jednej kategorii i ustaw VAT wspólnie. "
+            "Ta pozycja nie została wysłana.",
+            "vat",
+            "Uzupełnij rodzaj sprzedaży…",
+        )
     if stan in {"Do poprawy", "Odrzucono"}:
         where = []
         text = powod.casefold()
@@ -190,6 +204,11 @@ def pomoc_wysylki(w: WynikTworzenia) -> PomocWysylki:
             where.append(
                 "Zdjęcia lub opis: popraw dane źródłowej oferty/paczki i wczytaj ją ponownie. "
                 "Edycja tytułu i ceny nie zmienia zdjęć ani opisu."
+            )
+        if "vat" in text:
+            where.append(
+                "VAT: otwórz „VAT według krajów”, sprawdź kraje, stawki, "
+                "rodzaj sprzedaży i ewentualne zwolnienie zgodnie z powodem powyżej."
             )
         steps = "\n".join(where)
         if "numer katalogowy" in text:

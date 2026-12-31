@@ -53,3 +53,10 @@ sprawdzenie po limicie, blokady zapisanych/niepewnych wyników, podgląd po ID
 w pełnym oknie, utratę gotowości po edycji i osobny wynik PrestaShop. Bez
 rzeczywistych zapisów na koncie użytkownika, w środowisku Linux. Natywnego Windows
 nie zweryfikowano. Bez migracji, nowych zależności i nowej paczki do polecenia.
+
+Po zgłoszeniu niejasnego komunikatu „Wybierz rodzaj sprzedaży”: pomoc wskazuje
+konkretne pole w „VAT według krajów” → „Rodzaj sprzedaży i zwolnienia”. Stawka VAT
+nie zastępuje wyboru rodzaju sprzedaży. Raport ma przycisk otwierający właściwy
+formularz dla jednej pozycji; zapisane/niepewne wyniki pozostają chronione.
+Wartości podatkowe nadal wybiera użytkownik. Brak zmian walidacji lub zapisów API.
+Weryfikacja: 71 testów pomocy/raportu/przepływu wysyłki, Ruff, mypy i 7 kontraktów importów.

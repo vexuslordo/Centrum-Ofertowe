@@ -304,3 +304,42 @@ def test_odczyt_w_osadzonym_widoku_uzywa_jednego_paska_i_liczy_tylko_wybor(osadz
     wykonaj(jobs)
     assert d.wyniki[1] is previous[1] and d.wyniki[0].stan == "Utworzono szkic"
     assert api.calls == ["GET"]
+
+
+def test_raport_otwiera_poprawke_vat_bez_ponawiania_zapisu(qtbot):
+    root = QWidget()
+    qtbot.addWidget(root)
+    calls = []
+    d = SzczegolyWysylki(
+        root,
+        (WynikTworzenia("SKU", "Do poprawy", "Wybierz rodzaj sprzedaży z listy Allegro."),),
+        "Test",
+        lambda row: None,
+        lambda rows: None,
+        False,
+        popraw=lambda row, action: calls.append((row, action)),
+    )
+    qtbot.addWidget(d)
+    assert d.popraw.isEnabled()
+    assert d.popraw.text() == "Uzupełnij rodzaj sprzedaży…"
+    assert "VAT według krajów" in d.szczegoly.toPlainText()
+    d.popraw.click()
+    assert calls == [(0, "vat")]
+    assert d.result() == QDialog.DialogCode.Accepted
+
+
+def test_raport_nie_proponuje_edycji_niepewnego_wyniku(qtbot):
+    root = QWidget()
+    qtbot.addWidget(root)
+    d = SzczegolyWysylki(
+        root,
+        (WynikTworzenia("SKU", "Wynik nieznany", "Wybierz rodzaj sprzedaży", "123"),),
+        "Test",
+        lambda row: None,
+        lambda rows: None,
+        False,
+        popraw=lambda row, action: pytest.fail("Nie wolno edytować niepewnego wyniku"),
+    )
+    qtbot.addWidget(d)
+    assert not d.popraw.isEnabled()
+    d._popraw_wiersz()
