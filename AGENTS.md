@@ -1029,3 +1029,5 @@ Po wydaniu 0.103.20 właściciel zlecił osobny przycisk Zaktualizuj oferty: aut
 0.103.21: polecenie „poproszę paczkę” zatwierdza jedno wydanie przycisku Zaktualizuj oferty z dopasowaniem ACTIVE i pełnym podglądem pięciu pól, obejmujące całość 0.103.20. docs/POPRAWKA_0_103_21.md. Bez automatycznych wydań po dalszych edycjach.
 
 Po zgłoszeniu niejasnej aktualizacji w 0.103.21: zachować podgląd po PATCH, wykonać do3 odczytów wyniku bez ponowienia zapisu, traktować PRZETWARZANIE/Retry-After jako oczekiwanie. Rozróżniać potwierdzony sukces, brak zmian, oczekiwanie, niepotwierdzone dane i błąd; liczniki i powód nad podglądem. Dolne podsumowanie domyślnie zwarte, szczegóły rozwijane. Rejestry i kontrola zgodności pozostają. docs/AKTUALIZACJA_OFERT_Z_PACZKI.md. Bez paczki do osobnego polecenia.
+
+0.103.22: polecenie „paczka” zatwierdza jedno wydanie potwierdzania aktualizacji i zwartego dolnego panelu, obejmujące całość 0.103.21. docs/POPRAWKA_0_103_22.md. Bez automatycznych wydań po kolejnych edycjach.
