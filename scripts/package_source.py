@@ -64,6 +64,8 @@ def main() -> int:
         if archive.testzip() is not None:
             raise RuntimeError("Niepoprawna suma pliku w ZIP")
         for wymagany in (
+            "src/vexlab/przypadki_uzycia/weryfikacja_aktualizacji.py",
+            "docs/adr/ADR-139-weryfikacja-pol-aktualizacji.md",
             "docs/RECZNE_KATEGORIE.md",
             "docs/adr/ADR-138-reczne-kategorie.md",
             "docs/INTUICYJNA_OBSLUGA_WYNIKOW.md",

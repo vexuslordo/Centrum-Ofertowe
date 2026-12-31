@@ -10,6 +10,25 @@ from vexlab.przypadki_uzycia.allegro import BladAllegro, SesjaAllegro, Transport
 from vexlab.przypadki_uzycia.zapis_szkicu_allegro import PrzyjecieZapisu
 
 
+def _powod_odmowy(body: bytes) -> str:
+    try:
+        data = json.loads(body)
+    except (ValueError, UnicodeError):
+        return ""
+    errors = data.get("errors") if isinstance(data, dict) else None
+    if not isinstance(errors, list):
+        return ""
+    messages = []
+    for error in errors[:10]:
+        if not isinstance(error, dict):
+            continue
+        text = error.get("userMessage") or error.get("message")
+        path = error.get("path")
+        if isinstance(text, str):
+            messages.append((path + ": " if isinstance(path, str) else "") + text)
+    return "; ".join(messages)[:4000]
+
+
 class ZapisSzkicuAPI(AllegroAPI):
     def __init__(self, transport: TransportAllegro) -> None:
         super().__init__(transport)
@@ -74,7 +93,8 @@ class ZapisSzkicuAPI(AllegroAPI):
                 422: "Allegro odrzuciło zmianę (422). Sprawdź pola i ograniczenia oferty.",
                 429: "Limit zapisów Allegro (429). Odczekaj przed kolejną jawną próbą.",
             }
-            raise BladAllegro("ODRZUCONO", komunikaty[r.status])
+            reason = _powod_odmowy(r.dane)
+            raise BladAllegro("ODRZUCONO", komunikaty[r.status] + (" " + reason if reason else ""))
         if r.status == 200:
             return PrzyjecieZapisu()
         if r.status == 202:
@@ -121,6 +141,13 @@ class ZapisSzkicuAPI(AllegroAPI):
                     "ODPOWIEDZ", "Nieprawidłowy adres wyniku operacji. Zachowano blokadę."
                 )
             return True
+        if r.status == 422:
+            reason = _powod_odmowy(r.dane)
+            raise BladAllegro(
+                "ODRZUCONO",
+                f"Allegro odrzuciło operację aktualizacji (HTTP {r.status}). "
+                + (reason or "Brak szczegółów odmowy w odpowiedzi Allegro."),
+            )
         if r.status == 202:
             self.odczekaj[klucz] = time.monotonic() + r.odstep
             return False

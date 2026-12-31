@@ -55,6 +55,7 @@ def odcisk(tytul: str, sekcje: object) -> str:
 class ProbaZapisu:
     cel: str
     operacja: str = ""
+    pola: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)

@@ -310,3 +310,24 @@ def test_rownolegle_instancje_nie_wysylaja_dwoch_patch(zapis):
     with pytest.raises(BladAllegro, match="zmieniła"):
         drugi.zapisz(s, p)
     assert api.calls == 1
+
+
+def test_odmowa_operacji_422_zachowuje_rzeczywisty_powod(zapis):
+    s = zapis[3]
+    response = OdpowiedzAllegro(
+        422,
+        json.dumps(
+            {
+                "errors": [
+                    {
+                        "userMessage": "Opis zawiera niedozwolony element.",
+                        "path": "description.sections",
+                    }
+                ]
+            }
+        ).encode(),
+    )
+    api = ZapisSzkicuAPI(Transport(response))
+    with pytest.raises(BladAllegro, match="description.sections: Opis") as error:
+        api.operacja_szkicu(s, "123", "op-123")
+    assert error.value.kod == "ODRZUCONO"

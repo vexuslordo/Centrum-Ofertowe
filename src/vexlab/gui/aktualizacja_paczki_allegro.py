@@ -312,6 +312,8 @@ class AktualizacjaPaczkiAllegro(QDialog):
             )
         elif title == "Błąd":
             title = "Błąd aktualizacji"
+            if "ODRZUCONO:" in text:
+                self.oczekujace.pop(row, None)
         self.stany_wynikow[row] = title
         item = QTableWidgetItem(title)
         details = {

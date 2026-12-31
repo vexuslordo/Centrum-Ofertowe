@@ -147,3 +147,25 @@ operacji nie rozciąga stopki na kolejne wiersze. Logika filtrowania/zgód bez z
 Weryfikacja: 76 testów aktualizacji i podsumowania oraz 15 regresji osadzonego
 widoku/centrum, Ruff/format, mypy i siedem kontraktów importów. Syntetyczne
 Linux/offscreen; bez testu rzeczywistego konta Allegro. Bez nowej paczki.
+
+## Dlaczego nie potwierdzono i co, jeśli dane nie zmieniły się
+
+Po kolejnym zgłoszeniu: potwierdzenie nowych prób porównuje odciski konkretnych
+pól i chronionych powiązań zamiast całej odpowiedzi GET. Pomija techniczne
+metadane, rozpoznaje format liczby i rendycję tego samego zdjęcia Allegro,
+zachowując kontrolę treści, kolejności, liczby zdjęć, waluty i ilości.
+Powód wymienia nazwy różniących się pól. Starsze próby bez odcisków pól nadal
+wymagają pełnego historycznego porównania — nie uznajemy ich automatycznie za
+sukces ani nie usuwamy blokad. ADR-139 opisuje techniczny format rejestru.
+
+HTTP422 z odczytu operacji aktualizacji jest teraz odmową z konkretnym powodem
+z `errors`, a nie ogólnym niepotwierdzonym wynikiem. Nie jest to dowód, że taki
+błąd wystąpił w każdej zgłoszonej ofercie; rzeczywisty powód musi pochodzić
+z odpowiedzi Allegro. Nie potwierdzono żadnego zapisu na koncie użytkownika.
+Zmiany lokalne po 0.103.22, bez nowej paczki do osobnego polecenia.
+
+Weryfikacja poprawki po 0.103.22: 1438 testów poza GUI zaliczone (DPAPI pominięty
+na Linux), 27 testów GUI aktualizacji/propozycji zaliczone. Ruff, formatowanie,
+mypy, import-linter i Bandit zaliczone. Testy obejmują zmianę metadanych,
+rendycję zdjęcia, restart rejestru, błędne pole i rzeczywistą odpowiedź HTTP422
+na odczyt operacji (na transporcie testowym), bez zapisów na koncie Allegro.

@@ -15,6 +15,7 @@ from vexlab.przypadki_uzycia.duplikaty_allegro import (
 from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro, skrot
 from vexlab.przypadki_uzycia.nowe_szkice_allegro import NoweSzkiceAllegro, adres_zdjecia
 from vexlab.przypadki_uzycia.paczki_ofert import ElementPodgladu, OfertaPodglad
+from vexlab.przypadki_uzycia.weryfikacja_aktualizacji import odciski_pol
 from vexlab.przypadki_uzycia.zapis_szkicu_allegro import (
     ProbaZapisu,
     PrzyjecieZapisu,
@@ -281,7 +282,9 @@ class AktualizujPaczkeAllegro:
                 "KONFLIKT", "Oferta zmieniła się podczas przygotowania zdjęć. Pobierz podgląd."
             )
         expected = {**json.loads(plan.baza.dane), **fields}
-        self.rejestr.rozpocznij(key, ProbaZapisu(skrot(expected)))
+        hashes = odciski_pol(expected)
+        target = skrot(dict(hashes))
+        self.rejestr.rozpocznij(key, ProbaZapisu(target, pola=hashes))
         try:
             self.kontekst(s, aktualne, True)
         except BladAllegro:
@@ -294,10 +297,12 @@ class AktualizujPaczkeAllegro:
                 self.rejestr.zakoncz(key)
             raise
         if response.operacja:
-            self.rejestr.operacja(key, ProbaZapisu(skrot(expected), response.operacja))
+            self.rejestr.operacja(key, ProbaZapisu(target, response.operacja, hashes))
         try:
             return self.sprawdz(s, plan.baza.ident, aktualne)
         except BladAllegro as exc:
+            if exc.kod == "ODRZUCONO":
+                raise
             raise BladAllegro(
                 "NIEZNANY",
                 "Wysłano aktualizację, ale nie potwierdzono wyniku. "
@@ -328,14 +333,27 @@ class AktualizujPaczkeAllegro:
                 else ""
             )
         fresh = self.api.odczytaj_aktualizacje(s, ident)
-        if (
-            fresh.konto != account
-            or fresh.ident != ident
-            or skrot(json.loads(fresh.dane)) != attempt.cel
-        ):
+        actual = json.loads(fresh.dane)
+        differences: list[str] = []
+        if attempt.pola:
+            wanted = dict(attempt.pola)
+            current = dict(odciski_pol(actual))
+            if set(wanted) != set(current) or skrot(wanted) != attempt.cel:
+                raise BladAllegro("REJESTR", "Niespójny zapis kontroli pól. Zachowano blokadę.")
+            differences = [POLA.get(name, name) for name in wanted if wanted[name] != current[name]]
+            matches = not differences
+        else:
+            matches = skrot(actual) == attempt.cel
+        if fresh.konto != account or fresh.ident != ident or not matches:
+            reason = (
+                " Różniące się pola: " + ", ".join(differences) + "."
+                if differences
+                else " Starszy rejestr nie zawiera odcisków poszczególnych pól."
+            )
             return "Sprawdź wynik" + (
-                "\nNie potwierdzono zgodności odczytanych danych z wysłaną aktualizacją. "
-                "Zachowano blokadę ponownego zapisu. Sprawdź ofertę na Allegro "
+                "\nNie potwierdzono zgodności odczytanych danych z wysłaną aktualizacją."
+                + reason
+                + " Zachowano blokadę ponownego zapisu. Sprawdź ofertę na Allegro "
                 "i ponów wyłącznie odczyt wyniku."
                 if szczegoly
                 else ""

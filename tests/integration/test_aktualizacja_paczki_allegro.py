@@ -368,3 +368,130 @@ def test_retry_after_po_patch_jest_oczekiwaniem_a_nie_bledem_zapisu(aktualizacja
     assert service.zapisz(session, plan, lambda: True) == "Sprawdź wynik"
     assert "Retry-After" in service.sprawdz(session, "123", lambda: True, szczegoly=True)
     assert api.patches == 1
+
+
+def test_techniczne_metadane_po_zapisie_nie_udaja_bledu_tresci(aktualizacja):
+    service, api, _, session, _, _ = aktualizacja
+    plan = plan_for(aktualizacja)
+    api.pending = True
+    service.zapisz(session, plan, lambda: True)
+    data = json.loads(api.current.dane)
+    data.update(createdAt="nowe", telemetry={"views": 100}, updatedAt="później")
+    data["stock"]["sold"] = 100
+    data["publication"]["createdAt"] = "później"
+    data["productSet"][0]["product"]["name"] = "Metadane katalogu"
+    data["productSet"][0]["product"]["images"] = ["https://example.test/catalog.jpg"]
+    api.current = replace(api.current, dane=json_pola(data))
+    api.pending = False
+    assert service.sprawdz(session, "123", lambda: True) == "Zaktualizowano"
+    assert api.patches == 1
+
+
+def test_rendycja_tego_samego_zdjecia_i_format_opisu_potwierdzane_po_restarcie(aktualizacja):
+    service, api, registry, session, offer, _ = aktualizacja
+    original = "https://a.allegroimg.com/original/abcdef/" + "1" * 26
+    scaled = original.replace("/original/", "/s1440/")
+    api.wyslij_zdjecie = lambda *args: original
+    plan = plan_for(aktualizacja, frozenset({"name", "description", "images"}))
+    api.pending = True
+    service.zapisz(session, plan, lambda: True)
+    data = json.loads(api.current.dane)
+    data["images"] = [{"url": scaled, "metadata": {"width": 1440}}]
+    for section in data["description"]["sections"]:
+        section["metadata"] = {}
+        for item in section["items"]:
+            if item["type"] == "IMAGE":
+                item["url"] = scaled
+            else:
+                item["content"] += "\r\n"
+    api.current = replace(api.current, dane=json_pola(data))
+    api.pending = False
+    restored = AktualizujPaczkeAllegro(
+        api, service.dopasowanie, RejestrZapisowJSON(registry.katalog), service.czas
+    )
+    assert restored.sprawdz(session, "123", lambda: True) == "Zaktualizowano"
+    assert api.patches == 1
+    assert offer.tytul not in "".join(p.read_text() for p in registry.katalog.glob("*.json"))
+
+
+@pytest.mark.parametrize(
+    "field,label",
+    [
+        ("name", "Tytuł"),
+        ("images", "Zdjęcia"),
+        ("description", "Opis"),
+        ("stock", "Ilość"),
+        ("sellingMode", "Cena"),
+        ("productSet", "productSet"),
+        ("publication", "publication"),
+    ],
+)
+def test_roznica_pola_blokuje_potwierdzenie_i_wskazuje_nazwe(aktualizacja, field, label):
+    service, api, registry, session, _, _ = aktualizacja
+    api.pending = True
+    service.zapisz(session, plan_for(aktualizacja), lambda: True)
+    data = json.loads(api.current.dane)
+    data[field] = None
+    api.current = replace(api.current, dane=json_pola(data))
+    api.pending = False
+    result = service.sprawdz(session, "123", lambda: True, szczegoly=True)
+    assert result.startswith("Sprawdź wynik") and label in result
+    assert registry.odczytaj(EdytujOfertyAllegro.klucz(session, "123")) is not None
+    assert api.patches == 1
+
+
+def test_stary_rejestr_nie_jest_cicho_potwierdzany_nowa_metoda(aktualizacja):
+    from vexlab.przypadki_uzycia.zapis_szkicu_allegro import ProbaZapisu
+
+    service, api, registry, session, _, _ = aktualizacja
+    key = EdytujOfertyAllegro.klucz(session, "123")
+    registry.rozpocznij(key, ProbaZapisu("f" * 64))
+    result = service.sprawdz(session, "123", lambda: True, szczegoly=True)
+    assert "Starszy rejestr" in result and registry.odczytaj(key) is not None
+    assert not api.patches
+
+
+def test_rejestr_odrzuca_nieprawidlowa_kontrole_pol(aktualizacja):
+    service, _, registry, session, _, _ = aktualizacja
+    key = EdytujOfertyAllegro.klucz(session, "123")
+    registry.katalog.mkdir()
+    (registry.katalog / (key + ".json")).write_text(
+        json.dumps(
+            {
+                "cel": "f" * 64,
+                "operacja": "",
+                "pola": [["name", "zly skrot"]],
+            }
+        )
+    )
+    with pytest.raises(BladAllegro, match="rejestru"):
+        registry.odczytaj(key)
+
+
+def test_odmowa_asynchroniczna_nie_jest_ukrywana_jako_nieznany_wynik(aktualizacja):
+    service, api, registry, session, _, _ = aktualizacja
+    api.pending = True
+
+    def odmowa(*args):
+        raise BladAllegro("ODRZUCONO", "description: Allegro odrzuciło opis")
+
+    api.operacja_szkicu = odmowa
+    with pytest.raises(BladAllegro, match="odrzuciło opis") as error:
+        service.zapisz(session, plan_for(aktualizacja), lambda: True)
+    assert error.value.kod == "ODRZUCONO" and api.patches == 1
+    assert registry.odczytaj(EdytujOfertyAllegro.klucz(session, "123")) is not None
+
+
+def test_kolejnosc_zdjec_i_zewnetrzny_host_nie_sa_pomijane_w_potwierdzeniu():
+    from vexlab.przypadki_uzycia.weryfikacja_aktualizacji import odciski_pol
+
+    first = "https://a.allegroimg.com/original/abcdef/" + "1" * 26
+    second = "https://a.allegroimg.com/original/abcdef/" + "2" * 26
+    expected = dict(odciski_pol({"images": [first, second]}))["images"]
+    assert dict(odciski_pol({"images": [second, first]}))["images"] != expected
+    assert (
+        dict(odciski_pol({"images": [first.replace("a.allegroimg.com", "example.test"), second]}))[
+            "images"
+        ]
+        != expected
+    )

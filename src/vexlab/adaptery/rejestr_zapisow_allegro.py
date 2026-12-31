@@ -24,7 +24,7 @@ class RejestrZapisowJSON:
                 d = json.loads(f.read(4097))
             if (
                 not isinstance(d, dict)
-                or set(d) != {"cel", "operacja"}
+                or not {"cel", "operacja"} <= set(d) <= {"cel", "operacja", "pola"}
                 or not isinstance(d["cel"], str)
                 or len(d["cel"]) != 64
                 or any(c not in "0123456789abcdef" for c in d["cel"])
@@ -32,7 +32,25 @@ class RejestrZapisowJSON:
                 or len(d["operacja"]) > 100
             ):
                 raise ValueError("rejestr")
-            return ProbaZapisu(d["cel"], d["operacja"])
+            fields = d.get("pola", [])
+            if (
+                not isinstance(fields, list)
+                or len(fields) > 24
+                or any(
+                    not isinstance(pair, list)
+                    or len(pair) != 2
+                    or not isinstance(pair[0], str)
+                    or not 1 <= len(pair[0]) <= 64
+                    or not isinstance(pair[1], str)
+                    or len(pair[1]) != 64
+                    or any(c not in "0123456789abcdef" for c in pair[1])
+                    for pair in fields
+                )
+                or len({pair[0] for pair in fields}) != len(fields)
+                or ("pola" in d and not fields)
+            ):
+                raise ValueError("pola")
+            return ProbaZapisu(d["cel"], d["operacja"], tuple((p[0], p[1]) for p in fields))
         except FileNotFoundError:
             return None
         except (OSError, ValueError, UnicodeError):
@@ -45,7 +63,15 @@ class RejestrZapisowJSON:
         try:
             self.katalog.mkdir(parents=True, exist_ok=True)
             with self._plik(klucz).open("xb") as f:
-                f.write(json.dumps({"cel": proba.cel, "operacja": proba.operacja}).encode())
+                f.write(
+                    json.dumps(
+                        {
+                            "cel": proba.cel,
+                            "operacja": proba.operacja,
+                            **({"pola": proba.pola} if proba.pola else {}),
+                        }
+                    ).encode()
+                )
                 f.flush()
                 os.fsync(f.fileno())
         except OSError:
@@ -57,7 +83,15 @@ class RejestrZapisowJSON:
         # Nie usuwamy blokady, jeśli zapis metadanych zostanie przerwany.
         try:
             with self._plik(klucz).open("wb") as f:
-                f.write(json.dumps({"cel": proba.cel, "operacja": proba.operacja}).encode())
+                f.write(
+                    json.dumps(
+                        {
+                            "cel": proba.cel,
+                            "operacja": proba.operacja,
+                            **({"pola": proba.pola} if proba.pola else {}),
+                        }
+                    ).encode()
+                )
                 f.flush()
                 os.fsync(f.fileno())
         except OSError:
