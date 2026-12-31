@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+from uuid import uuid4
 
 from vexlab.przypadki_uzycia.allegro import BladAllegro
 from vexlab.przypadki_uzycia.zapis_szkicu_allegro import ProbaZapisu
@@ -97,6 +98,18 @@ class RejestrZapisowJSON:
         except OSError:
             raise BladAllegro(
                 "REJESTR", "Nie zapisano metadanych operacji. Wynik wymaga sprawdzenia."
+            ) from None
+
+    def archiwizuj(self, klucz: str, proba: ProbaZapisu) -> None:
+        if self.odczytaj(klucz) != proba:
+            raise BladAllegro("REJESTR", "Poprzednia próba zmieniła się. Ponów kontrolę.")
+        try:
+            archive = self.katalog / "archiwum"
+            archive.mkdir(exist_ok=True)
+            self._plik(klucz).rename(archive / (klucz + "-" + uuid4().hex + ".json"))
+        except OSError:
+            raise BladAllegro(
+                "REJESTR", "Nie zarchiwizowano poprzedniej próby. Nowy zapis zablokowany."
             ) from None
 
     def zakoncz(self, klucz: str) -> None:

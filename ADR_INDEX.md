@@ -581,3 +581,5 @@ Wdrożenie poleceń właściciela w 0.49, z zapisem nazw Producentów.
 - [ADR-138 — Ręczny wybór kategorii nowych produktów](docs/adr/ADR-138-reczne-kategorie.md), zastępuje automatyczne sugestie z ADR-134.
 
 - [ADR-139 — Weryfikacja pól aktualizacji i odmowy operacji Allegro](docs/adr/ADR-139-weryfikacja-pol-aktualizacji.md)
+
+- [ADR-140 — Nowa aktualizacja po zakończeniu poprzedniej operacji](docs/adr/ADR-140-ponowna-aktualizacja-po-blokadzie.md)

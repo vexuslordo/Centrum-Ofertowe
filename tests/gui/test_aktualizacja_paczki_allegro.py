@@ -428,3 +428,25 @@ def test_wynik_jest_jednoznaczny_i_widoczny_bez_przelaczania_zakladek(dialog):
     assert w.tabela.item(0, 3).text() == "Nie potwierdzono zmian"
     assert "Zaktualizowano: 0" in w.podsumowanie.text()
     assert "Nie potwierdzono zmian: 1" in w.podsumowanie.text()
+
+
+def test_rozwiazanie_blokady_pyta_a_zgoda_przygotowuje_bez_patch(dialog, qtbot, monkeypatch):
+    from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro
+    from vexlab.przypadki_uzycia.zapis_szkicu_allegro import ProbaZapisu
+
+    w, jobs, api = dialog
+    preview(w, jobs)
+    key = EdytujOfertyAllegro.klucz(w.sesja, "123")
+    w.serwis.rejestr.rozpocznij(key, ProbaZapisu("f" * 64, "old-op"))
+    answers = []
+    monkeypatch.setattr(
+        QMessageBox, "question", lambda *a: answers.append(a) or QMessageBox.StandardButton.Yes
+    )
+    w.rozwiaz_blokade()
+    wykonaj(jobs)
+    qtbot.waitUntil(lambda: len(jobs) == 1)
+    assert answers[0][-1] == QMessageBox.StandardButton.No
+    wykonaj(jobs)
+    assert 0 in w.plany and w.zapisz_przycisk.isEnabled()
+    assert w.serwis.rejestr.odczytaj(key) is None
+    assert api.patches == api.uploads == 0

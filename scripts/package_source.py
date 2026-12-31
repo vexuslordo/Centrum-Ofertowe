@@ -64,6 +64,9 @@ def main() -> int:
         if archive.testzip() is not None:
             raise RuntimeError("Niepoprawna suma pliku w ZIP")
         for wymagany in (
+            "src/vexlab/przypadki_uzycia/ponowna_aktualizacja_allegro.py",
+            "tests/integration/test_ponowna_aktualizacja_allegro.py",
+            "docs/adr/ADR-140-ponowna-aktualizacja-po-blokadzie.md",
             "src/vexlab/przypadki_uzycia/weryfikacja_aktualizacji.py",
             "docs/adr/ADR-139-weryfikacja-pol-aktualizacji.md",
             "docs/RECZNE_KATEGORIE.md",

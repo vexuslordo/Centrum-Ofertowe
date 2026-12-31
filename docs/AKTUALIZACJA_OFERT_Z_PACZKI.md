@@ -169,3 +169,24 @@ na Linux), 27 testów GUI aktualizacji/propozycji zaliczone. Ruff, formatowanie,
 mypy, import-linter i Bandit zaliczone. Testy obejmują zmianę metadanych,
 rendycję zdjęcia, restart rejestru, błędne pole i rzeczywistą odpowiedź HTTP422
 na odczyt operacji (na transporcie testowym), bez zapisów na koncie Allegro.
+
+## Stara próba blokuje nową aktualizację
+
+Komunikat o starszym rejestrze oznacza blokadę poprzedniej niepotwierdzonej
+próby, a nie sam brak dopasowania czy zawsze odmowę Allegro. Nowy przycisk
+„Przygotuj nową aktualizację…” sprawdza zaznaczone jednoznaczne ID.
+Po potwierdzonym zakończeniu/odmowie operacji i odczycie obecnej oferty pokazuje
+podsumowanie. Zgoda archiwizuje stary rejestr po powtórzeniu kontroli i daje
+nowy podgląd; nie wysyła nic do Allegro. Dopiero Zatwierdź aktualizację wykonuje
+nowy zapis z odrębnym potwierdzeniem. To nowa próba, nie uznanie starej za sukces.
+
+Jeśli operacja nadal trwa, brakuje jej ID, trwa odczekanie lub serwer nie pozwala
+ustalić stanu, rejestr pozostaje zablokowany. Nie usuwaj go ręcznie. Odmowa
+Allegro może wymagać poprawienia wskazanych danych przed nowym zapisem.
+Szczegóły: ADR-140. Poprawka lokalna poza 0.103.23, bez nowej paczki do polecenia.
+
+Weryfikacja nowego przejścia: 109 testów kontroli blokad, aktualizacji, rejestru
+i GUI zaliczone. Przypadki obejmują zgodę/odmowę, trwającą operację, zmianę danych
+lub rejestru, wygaśnięcie kontroli, brak ID operacji i awarię archiwum. Potwierdzono
+na transporcie testowym: kontrola i archiwizacja nie wykonują PATCH; osobno
+zatwierdzony nowy zapis rzeczywiście zmienia dane fixture. Bez realnego konta.

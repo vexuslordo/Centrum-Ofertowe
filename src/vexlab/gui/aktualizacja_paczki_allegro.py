@@ -41,6 +41,10 @@ from vexlab.przypadki_uzycia.duplikaty_allegro import IstniejacaOferta
 from vexlab.przypadki_uzycia.edycja_ofert_allegro import EdytujOfertyAllegro
 from vexlab.przypadki_uzycia.paczki_ofert import OfertaPodglad
 from vexlab.przypadki_uzycia.podglad_zdjec import PodgladZdjec
+from vexlab.przypadki_uzycia.ponowna_aktualizacja_allegro import (
+    KontrolaPonownejAktualizacji,
+    PonownaAktualizacjaAllegro,
+)
 
 
 class _TekstOpisu(HTMLParser):
@@ -229,6 +233,11 @@ class AktualizacjaPaczkiAllegro(QDialog):
         self.zapisz_przycisk.clicked.connect(self.zapisz)
         self.sprawdz_przycisk = QPushButton("Sprawdź wyniki aktualizacji")
         self.sprawdz_przycisk.clicked.connect(self.sprawdz)
+        self.ponow_przycisk = QPushButton("Przygotuj nową aktualizację…")
+        self.ponow_przycisk.setToolTip(
+            "Sprawdź zakończenie poprzednich operacji i rozwiąż ich blokady po potwierdzeniu."
+        )
+        self.ponow_przycisk.clicked.connect(self.rozwiaz_blokade)
         self.zatrzymaj = QPushButton("Zatrzymaj")
         self.zatrzymaj.clicked.connect(self.stop.set)
         self.zatrzymaj.setEnabled(False)
@@ -242,7 +251,7 @@ class AktualizacjaPaczkiAllegro(QDialog):
         self.podsumowanie.setWordWrap(True)
         view.glowny.addWidget(self.podsumowanie)
         view.glowny.addLayout(actions)
-        for button in (self.sprawdz_przycisk, self.zatrzymaj):
+        for button in (self.sprawdz_przycisk, self.ponow_przycisk, self.zatrzymaj):
             footer.addButton(button, QDialogButtonBox.ButtonRole.ActionRole)
         view.stopka(footer)
         self.footer = footer
@@ -739,6 +748,84 @@ class AktualizacjaPaczkiAllegro(QDialog):
             self.praca_zmieniona.emit(False)
             self.uniewaznij()
             editor.deleteLater()
+
+    def rozwiaz_blokade(self) -> None:
+        if self.trwa or not self.aktualne():
+            return
+        self.timer_wyniku.stop()
+        selected = self.wybrane()
+        targets = {i: self.ident(i) for i in selected}
+        rows = tuple(
+            i
+            for i in selected
+            if targets[i].isascii()
+            and targets[i].isdigit()
+            and list(targets.values()).count(targets[i]) == 1
+        )
+        if not rows:
+            self.komunikat_wyniku.setText("Zaznacz pozycje z jednoznacznym ID oferty Allegro.")
+            return
+        for row in rows:
+            self.plany.pop(row, None)
+        fields = frozenset(key for key, box in self.pola.items() if box.isChecked())
+        controls: dict[int, KontrolaPonownejAktualizacji] = {}
+        service = PonownaAktualizacjaAllegro(self.serwis)
+
+        def sprawdzono(row: int, value: object) -> None:
+            control = cast(KontrolaPonownejAktualizacji, value)
+            controls[row] = control
+            self.wynik(row, "Poprzednia operacja zakończona\n" + control.powod)
+
+        def zapytaj() -> None:
+            if not controls or not self.aktualne():
+                return
+            summary = "\n".join(
+                f"• {c.plan.oferta.sku} → ID {c.plan.baza.ident}"
+                for c in list(controls.values())[:20]
+            )
+            answer = QMessageBox.question(
+                self,
+                "Nowa aktualizacja po zakończeniu poprzedniej",
+                f"Sprawdzono poprzednie operacje: {len(controls)}. "
+                f"Pominięte: {len(selected) - len(controls)}.\n" + summary + "\n\n"
+                "Poprzednie operacje zakończyły się lub zostały odrzucone. "
+                "Zachowamy ich rejestry w archiwum i przygotujemy nowy podgląd "
+                "z obecnych danych Allegro. To nie oznacza potwierdzenia starego zapisu.\n"
+                "Teraz nic nie zostanie wysłane. Nowy zapis będzie wymagał osobnego "
+                "kliknięcia Zatwierdź aktualizację i potwierdzenia zakresu. Kontynuować?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+
+            def odblokowano(row: int, value: object) -> None:
+                self.plany[row] = cast(PlanAktualizacji, value)
+                self.podglady_zapisow.pop(row, None)
+                self.oczekujace.pop(row, None)
+                self.wynik(row, "Podgląd gotowy")
+
+            self.seria(
+                tuple(controls),
+                lambda row: service.potwierdz(self.sesja, controls[row], True, self.aktualne),
+                odblokowano,
+            )
+
+        self.seria(
+            rows,
+            lambda row: service.sprawdz(
+                self.sesja,
+                self.dane[row][0],
+                targets[row],
+                self._pola_pozycji(row, fields),
+                self.dane[row][1],
+                self.dane[row][2],
+                self.aktualne,
+                tylko_opublikowane=self.tylko_opublikowane,
+            ),
+            sprawdzono,
+            po_zakonczeniu=zapytaj,
+        )
 
     def _sprawdz_oczekujace(self) -> None:
         if self._zamknieto or not self.aktualne() or self.stop.is_set():
